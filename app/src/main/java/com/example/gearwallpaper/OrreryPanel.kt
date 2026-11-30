@@ -9,15 +9,16 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import java.util.Locale
-import kotlin.math.max
 
 class OrreryPanel {
     private val queue = ArrayList<String>()
     private var text = ""
     private var x = 0f
+    private var place = false
     private var active = false
     private var wait = 45f
     private var notifyTimer = 5f
+    private var dens = 1f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
     private val intents = arrayOf(
@@ -28,7 +29,7 @@ class OrreryPanel {
     init {
         paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         shade.typeface = paint.typeface
-        shade.color = Color.argb(220, 0, 0, 0)
+        shade.color = Color.argb(225, 0, 0, 0)
     }
 
     fun push(s: String) {
@@ -42,17 +43,20 @@ class OrreryPanel {
                fr: OrreryFrontier, st: OrreryPrefs.Settings) {
         if (st.ticker) {
             if (active) {
-                x -= dt * 110f
-                if (x < -paint.measureText(text) - 40f) {
-                    active = false
-                    wait = 140f + (Math.random() * 90f).toFloat()
+                if (!place) {
+                    paint.textSize = 13f * dens
+                    x -= dt * 110f * dens
+                    if (x < -paint.measureText(text) - 40f * dens) {
+                        active = false
+                        wait = 140f + (Math.random() * 90f).toFloat()
+                    }
                 }
             } else {
                 wait -= dt
                 if (wait <= 0f && queue.isNotEmpty()) {
                     text = queue.removeAt(0)
                     active = true
-                    x = -1f
+                    place = true
                 }
             }
         } else active = false
@@ -65,13 +69,21 @@ class OrreryPanel {
     }
 
     fun drawTicker(canvas: Canvas, w: Float, h: Float, density: Float) {
+        dens = density
         if (!active || text.isEmpty()) return
         paint.textSize = 13f * density
         shade.textSize = paint.textSize
-        if (x < 0f) x = w
+        if (place) {
+            x = w
+            place = false
+        }
         val y = h - 96f * density
-        canvas.drawText(text, x + density, y + density, shade)
-        paint.color = Color.rgb(240, 246, 252)
+        val o = density
+        canvas.drawText(text, x - o, y, shade)
+        canvas.drawText(text, x + o, y, shade)
+        canvas.drawText(text, x, y - o, shade)
+        canvas.drawText(text, x, y + o, shade)
+        paint.color = Color.rgb(242, 247, 252)
         canvas.drawText(text, x, y, paint)
     }
 
