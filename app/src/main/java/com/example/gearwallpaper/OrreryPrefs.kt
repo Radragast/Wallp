@@ -38,6 +38,7 @@ object OrreryPrefs {
     const val FORCE_RANDOM = "force_random"
     const val FORCE_CAT = "force_cat"
     const val FORCE_RESTORE = "force_restore"
+    const val FORCE_WIPE = "force_wipe"
 
     data class Settings(
         val speed: Float = 1f,
