@@ -177,7 +177,7 @@ class OrreryFrontier {
                             "Достигнута " + d.star + " · колония основана")
                     }
                     ark = null
-                    arkWait = 700f + rng.nextFloat() * 500f
+                    arkWait = (700f + rng.nextFloat() * 500f) * (1f - 0.55f * sim.megaLevel)
                 }
             }
         } else if (arkWait <= 0f) {
