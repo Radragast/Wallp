@@ -195,8 +195,7 @@ class OrreryWallpaperService : WallpaperService() {
         private fun readBattery() {
             val i = this@OrreryWallpaperService.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             if (i != null) {
-                val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
-                charging = plugged != 0
+                charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                 val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100)
                 val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
                 batteryLevel = if (scale > 0) level.toFloat() / scale else 1f
@@ -218,7 +217,8 @@ class OrreryWallpaperService : WallpaperService() {
                 }
             }
         }
-       private fun stop() {
+
+        private fun stop() {
             if (stateLoaded) {
                 OrreryState.store(this@OrreryWallpaperService, sim)
                 factions.store(this@OrreryWallpaperService)
@@ -239,11 +239,13 @@ class OrreryWallpaperService : WallpaperService() {
                 }
             }
         }
+
         private fun schedule() {
             if (frameScheduled || !visible || !surfaceValid) return
             frameScheduled = true
             choreographer?.postFrameCallback(this)
         }
+
         override fun doFrame(fn: Long) {
             frameScheduled = false
             if (!visible || !surfaceValid) return
@@ -344,7 +346,7 @@ class OrreryWallpaperService : WallpaperService() {
                 sim.catOn = settings.catastrophes
                 sim.update(dt, settings.speed)
                 factions.update(dt, sim, settings)
-                 frontier.update(dt, sim, factions, settings)
+                frontier.update(dt, sim, factions, settings)
                 if (sim.cardBody >= 0 && sim.cardAge < dt * 1.5f) {
                     panel.push(sim.cardTitle + " · " + sim.cardText)
                 }
@@ -354,6 +356,7 @@ class OrreryWallpaperService : WallpaperService() {
                     saveTimer = 0f
                     OrreryState.store(this@OrreryWallpaperService, sim)
                     factions.store(this@OrreryWallpaperService)
+                    frontier.store(this@OrreryWallpaperService)
                 }
 
                 if (settings.camera) {
@@ -461,7 +464,7 @@ class OrreryWallpaperService : WallpaperService() {
             }
         }
 
-         private fun drawSun(canvas: Canvas, t: Double) {
+        private fun drawSun(canvas: Canvas, t: Double) {
             val cx = px(0f); val cy = py(0f)
             val r = max(2f, 34f * s)
             val boost = settings.chargeReaction && charging
@@ -488,6 +491,8 @@ class OrreryWallpaperService : WallpaperService() {
                 canvas.drawArc(RectF(cx - rr, cy - rr * yScale, cx + rr, cy + rr * yScale),
                     -90f, 360f * sim.megaLevel, false, stroke)
             }
+            if (boost) {
+                stroke.strokeWidth = dp(1.2f)
                 stroke.color = Color.argb(120, 255, 210, 120)
                 stroke.pathEffect = DashPathEffect(floatArrayOf(dp(6f), dp(10f)), -t.toFloat() * dp(20f))
                 canvas.drawCircle(cx, cy, r * 2.2f, stroke)
@@ -534,8 +539,8 @@ class OrreryWallpaperService : WallpaperService() {
                         floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
                     canvas.drawCircle(cx, cy, r * 3f, glow)
                     glow.shader = null
-                    val tb = tex[i]
-                    if (tb != null) canvas.drawBitmap(tb, null, RectF(cx - nr, cy - nr, cx + nr, cy + nr), bmpPaint)
+                    val tb0 = tex[i]
+                    if (tb0 != null) canvas.drawBitmap(tb0, null, RectF(cx - nr, cy - nr, cx + nr, cy + nr), bmpPaint)
                     val rnd = Random(i * 31L + 5L)
                     for (k in 0 until 24) {
                         val a = rnd.nextFloat() * 6.283f
@@ -695,12 +700,12 @@ class OrreryWallpaperService : WallpaperService() {
             canvas.drawText(sim.cardTag, x + pad, y + ch - pad + dp(2f), tag)
             if (b.pop > 1e3) {
                 tag.color = Color.argb((a * 0.75f).toInt(), 201, 162, 39)
-                val ps = sim.popText(b.pop)
                 tag.textAlign = Paint.Align.RIGHT
-                canvas.drawText(ps, x + cw - pad, y + ch - pad + dp(2f), tag)
+                canvas.drawText(sim.popText(b.pop), x + cw - pad, y + ch - pad + dp(2f), tag)
                 tag.textAlign = Paint.Align.LEFT
             }
         }
+
         private fun edgeMark(canvas: Canvas, x: Float, y: Float, col: Int, label: String) {
             val m = dp(26f)
             if (x > m && x < sw - m && y > m && y < sh - m) return
@@ -737,16 +742,15 @@ class OrreryWallpaperService : WallpaperService() {
                 for (i in 0 until n) {
                     val u = ((t * 0.018 + i.toDouble() / n) % 1.0).toFloat()
                     dot.color = Color.argb(140, 226, 190, 110)
-                    canvas.drawCircle(ax + (bx - ax) * u, ay + (by - ay) * u,
-                        max(0.8f, dp(1.1f)), dot)
+                    canvas.drawCircle(ax + (bx - ax) * u, ay + (by - ay) * u, max(0.8f, dp(1.1f)), dot)
                 }
             }
-
             if (!settings.markFrontier) return
+
             for (d in frontier.discoveries) {
                 val r = 900f
-                val x = px(kotlin.math.cos(d.angle) * r)
-                val y = py(kotlin.math.sin(d.angle) * r)
+                val x = px(cos(d.angle) * r)
+                val y = py(sin(d.angle) * r)
                 if (x < -40f || x > sw + 40f || y < -40f || y > sh + 40f) continue
                 dot.color = if (d.settled) Color.argb(220, 150, 240, 200)
                 else Color.argb(190, 228, 199, 124)
@@ -755,44 +759,38 @@ class OrreryWallpaperService : WallpaperService() {
                 canvas.drawText(d.star, x + dp(6f), y - dp(4f), small)
             }
 
-            frontier.probe?.let { p ->
-                val x = px(p.x); val y = py(p.y)
+            val pr = frontier.probe
+            if (pr != null) {
+                val x = px(pr.x); val y = py(pr.y)
                 stroke.strokeWidth = dp(0.8f)
                 stroke.color = Color.argb(90, 150, 210, 245)
                 stroke.pathEffect = DashPathEffect(floatArrayOf(dp(3f), dp(7f)), -t.toFloat() * dp(14f))
-                canvas.drawLine(px(p.sx), py(p.sy), x, y, stroke)
+                canvas.drawLine(px(pr.sx), py(pr.sy), x, y, stroke)
                 stroke.pathEffect = null
                 dot.color = Color.argb(230, 190, 235, 255)
                 canvas.drawCircle(x, y, dp(2.2f), dot)
                 edgeMark(canvas, x, y, Color.argb(170, 150, 210, 245), "ЗОНД")
             }
 
-            frontier.ark?.let { a ->
-                if (a.phase == 0) {
-                    val x = px(a.x); val y = py(a.y)
-                    stroke.strokeWidth = dp(1.1f)
-                    stroke.color = Color.argb(110, 228, 199, 124)
-                    stroke.pathEffect = DashPathEffect(floatArrayOf(dp(5f), dp(9f)), -t.toFloat() * dp(18f))
-                    canvas.drawLine(px(a.sx), py(a.sy), x, y, stroke)
-                    stroke.pathEffect = null
-                    glow.shader = RadialGradient(x, y, max(1f, dp(12f)),
-                        intArrayOf(Color.argb(170, 255, 225, 160), Color.argb(0, 255, 180, 80)),
-                        floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
-                    canvas.drawCircle(x, y, dp(12f), glow)
-                    glow.shader = null
-                    dot.color = Color.argb(255, 255, 240, 210)
-                    canvas.drawCircle(x, y, dp(3f), dot)
-                    edgeMark(canvas, x, y, Color.argb(190, 228, 199, 124), "КОВЧЕГ")
-                }
-            }
-
-            if (frontier.arksSent > 0 || frontier.discoveries.isNotEmpty()) {
-                small.color = Color.argb(140, 150, 190, 225)
-                canvas.drawText("ЦЕЛЕЙ " + frontier.discoveries.size +
-                    "  ·  КОВЧЕГОВ " + frontier.arksSent +
-                    "  ·  ОСЕДАНО " + frontier.settled, dp(16f), dp(80f), small)
+            val ak = frontier.ark
+            if (ak != null && ak.phase == 0) {
+                val x = px(ak.x); val y = py(ak.y)
+                stroke.strokeWidth = dp(1.1f)
+                stroke.color = Color.argb(110, 228, 199, 124)
+                stroke.pathEffect = DashPathEffect(floatArrayOf(dp(5f), dp(9f)), -t.toFloat() * dp(18f))
+                canvas.drawLine(px(ak.sx), py(ak.sy), x, y, stroke)
+                stroke.pathEffect = null
+                glow.shader = RadialGradient(x, y, max(1f, dp(12f)),
+                    intArrayOf(Color.argb(170, 255, 225, 160), Color.argb(0, 255, 180, 80)),
+                    floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawCircle(x, y, dp(12f), glow)
+                glow.shader = null
+                dot.color = Color.argb(255, 255, 240, 210)
+                canvas.drawCircle(x, y, dp(3f), dot)
+                edgeMark(canvas, x, y, Color.argb(190, 228, 199, 124), "КОВЧЕГ")
             }
         }
+
         private fun drawFactions(canvas: Canvas) {
             if (factions.count() == 0) return
             if (settings.markOwners) {
@@ -858,7 +856,7 @@ class OrreryWallpaperService : WallpaperService() {
             val fade = min(1f, min(p / 0.12f, (1f - p) / 0.15f))
             val a = (200 * fade).toInt().coerceIn(0, 255)
             when (e.type) {
-               0, 1 -> {
+                0, 1 -> {
                     val cx = px(e.x); val cy = py(e.y)
                     val sx = px(0f); val sy = py(0f)
                     val rw = sqrt(e.x * e.x + e.y * e.y)
