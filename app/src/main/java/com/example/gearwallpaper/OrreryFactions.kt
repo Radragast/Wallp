@@ -50,6 +50,14 @@ class OrreryFactions {
         Color.rgb(111, 168, 201)
     )
 
+    fun reset() {
+        list.clear()
+        for (i in 0 until 3) for (j in 0 until 3) rel[i][j] = 0f
+        for (i in owners.indices) owners[i] = -1
+        pendBody = -1
+        cardLock = 0f
+    }
+
     fun count(): Int = list.size
     fun colorOf(i: Int): Int {
         if (i < 0 || i >= list.size) return Color.TRANSPARENT
