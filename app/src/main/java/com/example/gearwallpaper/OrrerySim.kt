@@ -65,6 +65,7 @@ class OrrerySim {
     var simDays = 0.0
     var moonSpeed = 0.1f
     var swarm = 0f
+    var megaLevel = 0f
     var kIndex = 0f
     var totalPop = 0.0
     var colonies = 0
@@ -96,7 +97,12 @@ class OrrerySim {
     private var catchingUp = false
 
     private val rng = Random(20261124L)
-    private val caps = doubleArrayOf(0.0, 1e3, 1e5, 1e7, 1e10, 1e11, 1e12, 1e13)
+    private val caps = doubleArrayOf(0.0, 1e3, 1e5, 1e7, 1e10, 3e10, 1e11, 3e11)
+
+    fun capOf(b: SimBody): Double {
+        val k = (b.radius / 9f).toDouble() * (b.radius / 9f)
+        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0)
+    }
 
     init {
         seed()
@@ -292,7 +298,7 @@ class OrrerySim {
             if (b.destroyed) continue
             if (b.colonyOf >= 0) colonies++
             if (b.pop > 0.0) {
-                val cap = caps[min(b.stage + 1, 7)]
+                val cap = capOf(b)
                 b.pop += (cap - b.pop) * dt * 0.02f * civSpeed
                 b.prog += dt * civSpeed / 900f
                 if (b.prog >= 1f && b.stage < 7) {
@@ -321,9 +327,13 @@ class OrrerySim {
             }
             totalPop += b.pop
         }
-        if (mega) swarm = min(1f, swarm + dt * 0.0035f * civSpeed)
-        kIndex = ((log10(max(1.0, totalPop * 2e4)) - 6.0) / 10.0).toFloat()
-
+        if (mega) {
+            swarm = min(1f, swarm + dt * 0.0035f * civSpeed)
+            if (swarm >= 1f) megaLevel = min(1f, megaLevel + dt * 0.0012f * civSpeed)
+        }
+        val watts = totalPop * 2e4 * (1.0 + swarm * 40.0 + megaLevel * 400.0)
+        kIndex = ((log10(max(1.0, watts)) - 6.0) / 10.0).toFloat().coerceIn(0f, 2.2f)
+        
         var i = events.size - 1
         while (i >= 0) {
             val e = events[i]
@@ -433,9 +443,12 @@ class OrrerySim {
                 0 -> 0; 1 -> 1; 2 -> 3; 3 -> 6; 4 -> 7; 5 -> 10
                 6 -> 11; 7 -> 12; 8 -> 13; 9 -> 14; else -> 16
             }
-            e.dur = when (e.type) { 0 -> 30f; 1 -> 26f; 3 -> 20f; else -> 14f }
-            if (e.type == 0) { e.ecc = 0.97f; e.peri = 95f; e.nu = -2.5f }
-            if (e.type == 1) { e.ecc = 1f; e.peri = 80f; e.nu = -2.4f }
+            e.dur = when (e.type) { 0 -> 300f; 1 -> 300f; 3 -> 20f; else -> 14f }
+            if (e.type == 0 || e.type == 1) {
+                e.ecc = if (e.type == 1) 1f else 0.86f + rng.nextFloat() * 0.12f
+                e.peri = 70f + rng.nextFloat() * 110f
+                e.nu = -2.65f
+            }
             if (e.type == 3) e.behavior = rng.nextInt(3)
         }
         events.add(e)
@@ -446,7 +459,8 @@ class OrrerySim {
             val r = e.peri * (1f + e.ecc) / max(0.05f, 1f + e.ecc * cos(e.nu))
             e.x = r * cos(e.nu + e.rot)
             e.y = r * sin(e.nu + e.rot)
-            e.nu += (4200f / max(400f, r * r)) * dt
+            e.nu += (5200f / max(900f, r * r)) * dt
+            if (e.nu > 2.7f) e.t = e.dur
         }
         if (e.type == 15) bodies[e.a].rebuild = (e.t / e.dur).coerceIn(0f, 1f)
         if (!e.applied && e.t / e.dur > 0.55f) {
