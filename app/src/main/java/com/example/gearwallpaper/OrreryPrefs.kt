@@ -39,6 +39,8 @@ object OrreryPrefs {
     const val FORCE_CAT = "force_cat"
     const val FORCE_RESTORE = "force_restore"
     const val FORCE_WIPE = "force_wipe"
+    const val FINALE_AUTO = "finale_auto"
+    const val FORCE_FINALE = "force_finale"
 
     data class Settings(
         val speed: Float = 1f,
@@ -70,7 +72,8 @@ object OrreryPrefs {
         val markLegend: Boolean = false,
         val markHud: Boolean = false,
         val ticker: Boolean = true,
-        val panel: Boolean = true
+        val panel: Boolean = true,
+        val finaleAuto: Boolean = true
     )
 
     fun read(p: SharedPreferences) = Settings(
@@ -86,7 +89,8 @@ object OrreryPrefs {
         p.getBoolean(MARK_OWNERS, true), p.getBoolean(MARK_RINGS, false),
         p.getBoolean(MARK_LINKS, true), p.getBoolean(MARK_CONVOY, true),
         p.getBoolean(MARK_FRONTIER, true), p.getBoolean(MARK_LEGEND, false),
-        p.getBoolean(MARK_HUD, false), p.getBoolean(TICKER, true), p.getBoolean(PANEL, true)
+        p.getBoolean(MARK_HUD, false), p.getBoolean(TICKER, true), p.getBoolean(PANEL, true),
+        p.getBoolean(FINALE_AUTO, true)
     )
 
     fun write(p: SharedPreferences, s: Settings) {
@@ -106,6 +110,7 @@ object OrreryPrefs {
             .putBoolean(MARK_LINKS, s.markLinks).putBoolean(MARK_CONVOY, s.markConvoy)
             .putBoolean(MARK_FRONTIER, s.markFrontier).putBoolean(MARK_LEGEND, s.markLegend)
             .putBoolean(MARK_HUD, s.markHud).putBoolean(TICKER, s.ticker).putBoolean(PANEL, s.panel)
+            .putBoolean(FINALE_AUTO, s.finaleAuto)
             .apply()
     }
 
