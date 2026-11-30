@@ -15,11 +15,18 @@ object OrreryState {
     private fun prefs(c: Context): SharedPreferences =
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    fun wipe(c: Context) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()
+        c.getSharedPreferences("orrery_factions", Context.MODE_PRIVATE).edit().clear().apply()
+        c.getSharedPreferences("orrery_frontier", Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     fun store(c: Context, sim: OrrerySim) {
         val e = prefs(c).edit()
         e.putLong(KEY_TIME, System.currentTimeMillis())
         e.putString(KEY_DAYS, sim.simDays.toString())
         e.putFloat(KEY_SWARM, sim.swarm)
+        e.putFloat("mega", sim.megaLevel)
         e.putInt(KEY_N, sim.bodies.size)
         for (i in sim.bodies.indices) {
             val b = sim.bodies[i]
@@ -50,6 +57,7 @@ object OrreryState {
 
         sim.simDays = (p.getString(KEY_DAYS, "0") ?: "0").toDoubleOrNull() ?: 0.0
         sim.swarm = p.getFloat(KEY_SWARM, 0f)
+        sim.megaLevel = p.getFloat("mega", 0f)
 
         val oldStage = IntArray(n)
         val oldColony = IntArray(n)
