@@ -11,6 +11,8 @@ import android.graphics.Typeface
 import java.util.Locale
 
 class OrreryPanel {
+    var forecast = ""
+    var epochTitle = ""
     private val queue = ArrayList<String>()
     private var text = ""
     private var x = 0f
@@ -100,6 +102,7 @@ class OrreryPanel {
         nm.createNotificationChannel(ch)
 
         val style = Notification.InboxStyle()
+        if (forecast.isNotEmpty()) style.addLine(forecast)
         for (i in 0 until f.count()) {
             val home = sim.bodies[f.homeOf(i)]
             val it = f.intentOf(i)
@@ -120,7 +123,8 @@ class OrreryPanel {
 
         val n = Notification.Builder(ctx, "orrery_stats")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Система · K " + String.format(Locale.US, "%.2f", sim.kIndex))
+            .setContentTitle((if (epochTitle.isEmpty()) "Система" else epochTitle) +
+                " · K " + String.format(Locale.US, "%.2f", sim.kIndex))
             .setContentText("Фракций " + f.count() + " · колоний " + sim.colonies)
             .setStyle(style)
             .setOngoing(true)
