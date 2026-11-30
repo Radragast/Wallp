@@ -26,13 +26,18 @@ object OrreryPrefs {
     const val SENSOR_TILT = "sensor_tilt"
     const val TILT_STRENGTH = "tilt_strength"
     const val CHARGE_REACTION = "charge_reaction"
-    const val OFFLINE_PROGRESS = "offline_progress"
-    const val OFFLINE_CAP = "offline_cap"
-    const val SIM_STATE = "sim_state_v1"
+    const val MARK_OWNERS = "mark_owners"
+    const val MARK_RINGS = "mark_rings"
+    const val MARK_LINKS = "mark_links"
+    const val MARK_CONVOY = "mark_convoy"
+    const val MARK_FRONTIER = "mark_frontier"
+    const val MARK_LEGEND = "mark_legend"
+    const val MARK_HUD = "mark_hud"
+    const val TICKER = "ticker"
+    const val PANEL = "panel"
     const val FORCE_RANDOM = "force_random"
     const val FORCE_CAT = "force_cat"
     const val FORCE_RESTORE = "force_restore"
-    const val FORCE_RESET = "force_reset"
 
     data class Settings(
         val speed: Float = 1f,
@@ -56,8 +61,15 @@ object OrreryPrefs {
         val sensorTilt: Boolean = true,
         val tiltStrength: Float = 1f,
         val chargeReaction: Boolean = true,
-        val offlineProgress: Boolean = true,
-        val offlineCap: Float = 8f
+        val markOwners: Boolean = true,
+        val markRings: Boolean = false,
+        val markLinks: Boolean = true,
+        val markConvoy: Boolean = true,
+        val markFrontier: Boolean = true,
+        val markLegend: Boolean = false,
+        val markHud: Boolean = false,
+        val ticker: Boolean = true,
+        val panel: Boolean = true
     )
 
     fun read(p: SharedPreferences) = Settings(
@@ -70,7 +82,10 @@ object OrreryPrefs {
         p.getBoolean(CAMERA, true), p.getBoolean(FACTS, true),
         p.getBoolean(SENSOR_TILT, true), p.getFloat(TILT_STRENGTH, 1f),
         p.getBoolean(CHARGE_REACTION, true),
-        p.getBoolean(OFFLINE_PROGRESS, true), p.getFloat(OFFLINE_CAP, 8f)
+        p.getBoolean(MARK_OWNERS, true), p.getBoolean(MARK_RINGS, false),
+        p.getBoolean(MARK_LINKS, true), p.getBoolean(MARK_CONVOY, true),
+        p.getBoolean(MARK_FRONTIER, true), p.getBoolean(MARK_LEGEND, false),
+        p.getBoolean(MARK_HUD, false), p.getBoolean(TICKER, true), p.getBoolean(PANEL, true)
     )
 
     fun write(p: SharedPreferences, s: Settings) {
@@ -86,7 +101,10 @@ object OrreryPrefs {
             .putBoolean(FACTS, s.facts)
             .putBoolean(SENSOR_TILT, s.sensorTilt).putFloat(TILT_STRENGTH, s.tiltStrength)
             .putBoolean(CHARGE_REACTION, s.chargeReaction)
-            .putBoolean(OFFLINE_PROGRESS, s.offlineProgress).putFloat(OFFLINE_CAP, s.offlineCap)
+            .putBoolean(MARK_OWNERS, s.markOwners).putBoolean(MARK_RINGS, s.markRings)
+            .putBoolean(MARK_LINKS, s.markLinks).putBoolean(MARK_CONVOY, s.markConvoy)
+            .putBoolean(MARK_FRONTIER, s.markFrontier).putBoolean(MARK_LEGEND, s.markLegend)
+            .putBoolean(MARK_HUD, s.markHud).putBoolean(TICKER, s.ticker).putBoolean(PANEL, s.panel)
             .apply()
     }
 
@@ -106,9 +124,7 @@ object OrreryPrefs {
             planetSize = 1.1f + r.nextFloat() * 0.9f,
             sensorTilt = true,
             tiltStrength = 0.6f + r.nextFloat() * 0.8f,
-            chargeReaction = true,
-            offlineProgress = true,
-            offlineCap = 8f
+            chargeReaction = true
         )
     }
 }
