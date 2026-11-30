@@ -121,6 +121,11 @@ class MainActivity : Activity() {
             prefs.edit().putLong(OrreryPrefs.FORCE_RESTORE, System.nanoTime()).apply()
             toast("Протокол «Генезис» запущен")
         })
+        col.addView(space(dp(8)))
+        col.addView(button("⟲ Новая история · стереть всё развитие") {
+            prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
+            toast("Система начнётся заново с Земли")
+        })
 
         col.addView(space(dp(18)))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
