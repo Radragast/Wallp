@@ -63,6 +63,7 @@ class OrrerySim {
     var moonSpeed = 0.1f
     var swarm = 0f
     var megaLevel = 0f
+    var capMul = 1f
     var kIndex = 0f
     var totalPop = 0.0
     var colonies = 0
@@ -117,7 +118,7 @@ class OrrerySim {
 
     fun capOf(b: SimBody): Double {
         val k = (b.radius / 9f).toDouble() * (b.radius / 9f)
-        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0)
+        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0) * capMul
     }
 
     fun stageName(s: Int) = when (s) {
@@ -226,7 +227,7 @@ class OrrerySim {
             swarm = min(1f, swarm + dt * 0.0035f * civSpeed)
             if (swarm >= 1f) megaLevel = min(1f, megaLevel + dt * 0.0012f * civSpeed)
         }
-        val watts = totalPop * 2e4 * (1.0 + swarm * 40.0 + megaLevel * 400.0)
+        val watts = totalPop * 2e4 + swarm * 3.8e26 * (0.15 + 0.85 * megaLevel)
         kIndex = ((log10(max(1.0, watts)) - 6.0) / 10.0).toFloat().coerceIn(0f, 2.2f)
 
         var i = events.size - 1
