@@ -89,6 +89,8 @@ class OrrerySim {
     private var pendText = ""
     private var pendTag = ""
     private val recentFacts = ArrayDeque<String>()
+    var cardLock = 0f
+    private val warLock = FloatArray(16)
 
     var lastSavedAt = 0L
     private var catchingUp = false
@@ -300,9 +302,14 @@ class OrrerySim {
                     if (b.stage == 7) b.elevator = true
                     b.flash = 1f
                     b.flashColor = Color.rgb(120, 240, 180)
-                    announce(i, "Новая эпоха: " + stageName(b.stage), "СИМУЛЯЦИЯ")
+                    if (b.stage >= 6) announce(i, "Новая эпоха: " + stageName(b.stage), "СИМУЛЯЦИЯ")
                 }
-                if (b.stage in 4..5 && rng.nextFloat() < dt * 0.0009f * b.aggression * civSpeed) war(i)
+                if (i < warLock.size) warLock[i] = max(0f, warLock[i] - dt)
+                if (b.stage in 4..5 && i < warLock.size && warLock[i] <= 0f &&
+                    rng.nextFloat() < dt * 0.0009f * b.aggression * civSpeed) {
+                    war(i)
+                    warLock[i] = 900f + rng.nextFloat() * 600f
+                })
                 if (b.stage >= 5) {
                     b.colonyTimer -= dt * civSpeed
                     if (b.colonyTimer <= 0f) {
@@ -335,10 +342,16 @@ class OrrerySim {
         if (pendingRestore) { pendingRestore = false; restoreAll() }
 
         if (!catchingUp) {
-            if (cardBody >= 0) {
-                cardAge += dt
-                if (cardAge >= cardDur) { cardBody = -1; cardGap = 80f + rng.nextFloat() * 75f }
-            } else if (pendBody >= 0) {
+                    cardLock = max(0f, cardLock - dt)
+        if (cardBody >= 0) {
+            cardAge += dt
+            if (cardAge >= cardDur) {
+                cardBody = -1
+                cardLock = min(260f, 100f + rng.nextFloat() * 70f + colonies * 14f)
+                cardGap = 90f + rng.nextFloat() * 80f
+            }
+        } else if (cardLock <= 0f) {
+            if (pendBody >= 0) {
                 cardBody = pendBody
                 cardTitle = bodies[pendBody].name.uppercase()
                 cardText = pendText
@@ -350,12 +363,14 @@ class OrrerySim {
                 if (cardGap <= 0f) openCard()
             }
         }
+        }
     }
 
     private fun war(i: Int) {
         val b = bodies[i]
         b.pop *= 0.03 + rng.nextDouble() * 0.14
         b.stage = max(0, b.stage - 2)
+        b.prog = 0f
         b.ruined = true
         b.scars = 1f
         b.flash = 1f
