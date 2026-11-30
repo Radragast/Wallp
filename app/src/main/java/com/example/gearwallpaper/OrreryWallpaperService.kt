@@ -58,6 +58,7 @@ class OrreryWallpaperService : WallpaperService() {
                 OrreryPrefs.FORCE_RANDOM -> sim.pendingRandom = true
                 OrreryPrefs.FORCE_CAT -> sim.pendingCat = true
                 OrreryPrefs.FORCE_RESTORE -> sim.pendingRestore = true
+                OrreryPrefs.FORCE_WIPE -> pendingWipe = true
             }
             settings = OrreryPrefs.read(prefs)
             layoutDirty = true
@@ -90,6 +91,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val factions = OrreryFactions()
         private val frontier = OrreryFrontier()
         private val panel = OrreryPanel()
+        private var pendingWipe = false
 
         private val sim = OrrerySim()
         private val rng = Random(7L)
@@ -338,6 +340,32 @@ class OrreryWallpaperService : WallpaperService() {
                 lastT = t
                 batteryTimer += dt
                 if (batteryTimer >= 2f) { batteryTimer = 0f; readBattery() }
+                if (pendingWipe) {
+                    pendingWipe = false
+                    OrreryState.wipe(this@OrreryWallpaperService)
+                    factions.reset()
+                    frontier.discoveries.clear()
+                    frontier.probe = null
+                    frontier.ark = null
+                    frontier.arksSent = 0
+                    frontier.settled = 0
+                    frontier.probesLost = 0
+                    sim.events.clear()
+                    sim.simDays = 0.0
+                    sim.swarm = 0f
+                    sim.megaLevel = 0f
+                    sim.cardBody = -1
+                    sim.cardLock = 0f
+                    for (b in sim.bodies) {
+                        b.stage = 0; b.pop = 0.0; b.prog = 0f; b.scars = 0f
+                        b.ruined = false; b.destroyed = false; b.rebuild = 0f
+                        b.colonyOf = -1; b.ringBuilt = false; b.elevator = false
+                        b.flash = 0f; b.colonyTimer = 40f; b.aggression = 0.5f
+                    }
+                    sim.bodies[2].stage = 4
+                    sim.bodies[2].pop = 8.1e9
+                    sim.bodies[2].aggression = 0.7f
+                }
                 val boost = settings.chargeReaction && charging
                 sim.civSpeed = settings.civSpeed * (if (boost) 1.6f else 1f)
                 sim.moonSpeed = settings.moonSpeed
@@ -468,8 +496,8 @@ class OrreryWallpaperService : WallpaperService() {
             val cx = px(0f); val cy = py(0f)
             val r = max(2f, 34f * s)
             val boost = settings.chargeReaction && charging
-            val power = if (settings.chargeReaction) 0.5f + 0.5f * batteryLevel else 1f
-            val dim = (1f - sim.swarm * 0.12f) * power
+            val power = if (settings.chargeReaction) 0.7f + 0.3f * batteryLevel else 1f
+            val dim = ((1f - sim.swarm * 0.12f) * power).coerceIn(0.3f, 1f)
             val breath = (1.0 + 0.04 * sin(t * 0.7)).toFloat() * (if (boost) 1.18f else 1f)
             glow.shader = RadialGradient(cx, cy, max(1f, r * 6f * breath),
                 intArrayOf(Color.argb((150 * dim).toInt().coerceIn(0, 255), 150, 215, 255),
@@ -498,8 +526,11 @@ class OrreryWallpaperService : WallpaperService() {
                 canvas.drawCircle(cx, cy, r * 2.2f, stroke)
                 stroke.pathEffect = null
             }
-            dot.color = Color.rgb((235 * dim).toInt().coerceIn(0, 255) + 15,
-                (248 * dim).toInt().coerceIn(0, 255) + 6, 255)
+            dot.color = Color.rgb(
+                (255f * (0.58f + 0.42f * dim)).toInt().coerceIn(0, 255),
+                (250f * (0.46f + 0.54f * dim)).toInt().coerceIn(0, 255),
+                (255f * (0.32f + 0.68f * dim)).toInt().coerceIn(0, 255)
+            )
             canvas.drawCircle(cx, cy, r, dot)
         }
 
