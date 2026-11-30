@@ -811,10 +811,17 @@ class OrreryWallpaperService : WallpaperService() {
                     }
                 }
             }
-            if (factions.count() > 1) {
-                small.color = Color.argb(140, 150, 190, 225)
-                canvas.drawText("ФРАКЦИЙ " + factions.count() + "  ·  " + factions.leaderName(),
-                    dp(16f), dp(64f), small)
+            if (factions.count() > 0) {
+                var lx = dp(16f)
+                val ly = dp(64f)
+                for (i in 0 until factions.count()) {
+                    dot.color = factions.colorOf(i)
+                    canvas.drawCircle(lx + dp(3f), ly - dp(3.5f), dp(3f), dot)
+                    small.color = Color.argb(170, 195, 215, 235)
+                    val nm = factions.nameOf(i)
+                    canvas.drawText(nm, lx + dp(10f), ly, small)
+                    lx += dp(10f) + small.measureText(nm) + dp(14f)
+                }
             }
         }
         private fun drawHud(canvas: Canvas) {
