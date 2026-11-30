@@ -26,6 +26,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences(OrreryPrefs.NAME, MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 77)
+        }
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
 
@@ -83,6 +88,18 @@ class MainActivity : Activity() {
         slider(col, "Длина шлейфов", OrreryPrefs.TRAIL, 0f, 1f)
         slider(col, "Плотность звёзд", OrreryPrefs.STARS, 0.3f, 2f)
         slider(col, "Разброс орбит", OrreryPrefs.SPREAD, 0.7f, 1.5f)
+
+        col.addView(space(dp(20)))
+        col.addView(header("ОБОЗНАЧЕНИЯ"))
+        switch(col, "Дуги владения вокруг миров", OrreryPrefs.MARK_OWNERS, true)
+        switch(col, "Орбитальные кольца и лифты", OrreryPrefs.MARK_RINGS, false)
+        switch(col, "Линии торговли и вражды", OrreryPrefs.MARK_LINKS, true)
+        switch(col, "Грузы на торговых линиях", OrreryPrefs.MARK_CONVOY, true)
+        switch(col, "Зонды, ковчеги, цели разведки", OrreryPrefs.MARK_FRONTIER, true)
+        switch(col, "Легенда фракций сверху", OrreryPrefs.MARK_LEGEND, false)
+        switch(col, "Строка статистики сверху", OrreryPrefs.MARK_HUD, false)
+        switch(col, "Бегущая строка новостей внизу", OrreryPrefs.TICKER, true)
+        switch(col, "Подробная сводка в шторке", OrreryPrefs.PANEL, true)
 
         col.addView(space(dp(20)))
         col.addView(header("СОБЫТИЯ"))
