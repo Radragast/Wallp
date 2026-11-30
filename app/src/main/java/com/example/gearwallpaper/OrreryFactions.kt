@@ -71,6 +71,11 @@ class OrreryFactions {
     fun scienceOf(i: Int): Float = if (i in list.indices) list[i].science else 0f
     fun expansionOf(i: Int): Float = if (i in list.indices) list[i].expansion else 0f
     fun nameOf(i: Int): String = if (i in list.indices) list[i].name else ""
+    fun cautionOf(i: Int): Float = if (i in list.indices) list[i].caution else 0f
+    fun bioOf(i: Int): Float = if (i in list.indices) list[i].bio else 0f
+    fun aggressionOf(i: Int): Float = if (i in list.indices) list[i].aggression else 0f
+    var heir: FloatArray? = null
+    var allowSeed = true
     fun ownerOf(body: Int): Int = if (body in owners.indices) owners[body] else -1
     fun leaderName(): String {
         var best = -1
@@ -98,6 +103,12 @@ class OrreryFactions {
         }
         f.decisionIn = 40f + idx * 130f + rng.nextFloat() * 60f
         f.lastPop = b.pop
+        val h = heir
+        if (h != null && h.size >= 5) {
+            f.expansion = h[0]; f.science = h[1]; f.aggression = h[2]
+            f.caution = h[3]; f.bio = h[4]
+            heir = null
+        }
         b.colonyOf = -1
         list.add(f)
         pendBody = body
@@ -230,7 +241,7 @@ class OrreryFactions {
 
         var anyPop = false
         for (b in sim.bodies) if (b.pop > 0.0) { anyPop = true; break }
-        if (!anyPop) {
+        if (!anyPop && allowSeed) {
             emptyTimer += dt
             if (emptyTimer > 600f) {
                 emptyTimer = 0f
