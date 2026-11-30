@@ -89,6 +89,7 @@ class OrreryWallpaperService : WallpaperService() {
         private var stateLoaded = false
         private val factions = OrreryFactions()
         private val frontier = OrreryFrontier()
+        private val panel = OrreryPanel()
 
         private val sim = OrrerySim()
         private val rng = Random(7L)
@@ -343,7 +344,11 @@ class OrreryWallpaperService : WallpaperService() {
                 sim.catOn = settings.catastrophes
                 sim.update(dt, settings.speed)
                 factions.update(dt, sim, settings)
-                frontier.update(dt, sim, factions, settings)
+                 frontier.update(dt, sim, factions, settings)
+                if (sim.cardBody >= 0 && sim.cardAge < dt * 1.5f) {
+                    panel.push(sim.cardTitle + " · " + sim.cardText)
+                }
+                panel.update(dt, this@OrreryWallpaperService, sim, factions, frontier, settings)
                 saveTimer += dt
                 if (saveTimer >= 30f) {
                     saveTimer = 0f
@@ -387,6 +392,7 @@ class OrreryWallpaperService : WallpaperService() {
                 for (e in sim.events) drawEvent(canvas, e, t)
                 drawFactions(canvas)
                 drawFrontier(canvas, t)
+                panel.drawTicker(canvas, sw, sh, density)
                 if (settings.facts) drawCard(canvas)
                 drawHud(canvas)
                 canvas.drawRect(0f, 0f, sw, sh, vig)
@@ -460,7 +466,7 @@ class OrreryWallpaperService : WallpaperService() {
             val r = max(2f, 34f * s)
             val boost = settings.chargeReaction && charging
             val power = if (settings.chargeReaction) 0.5f + 0.5f * batteryLevel else 1f
-            val dim = (1f - sim.swarm * 0.4f) * power
+            val dim = (1f - sim.swarm * 0.12f) * power
             val breath = (1.0 + 0.04 * sin(t * 0.7)).toFloat() * (if (boost) 1.18f else 1f)
             glow.shader = RadialGradient(cx, cy, max(1f, r * 6f * breath),
                 intArrayOf(Color.argb((150 * dim).toInt().coerceIn(0, 255), 150, 215, 255),
@@ -475,8 +481,13 @@ class OrreryWallpaperService : WallpaperService() {
                 canvas.drawCircle(cx, cy, r * 9f, glow)
                 glow.shader = null
             }
-            if (boost) {
-                stroke.strokeWidth = dp(1.2f)
+            if (sim.megaLevel > 0.01f) {
+                stroke.strokeWidth = max(1f, dp(1.6f))
+                stroke.color = Color.argb(150, 255, 214, 150)
+                val rr = r * 3.4f
+                canvas.drawArc(RectF(cx - rr, cy - rr * yScale, cx + rr, cy + rr * yScale),
+                    -90f, 360f * sim.megaLevel, false, stroke)
+            }
                 stroke.color = Color.argb(120, 255, 210, 120)
                 stroke.pathEffect = DashPathEffect(floatArrayOf(dp(6f), dp(10f)), -t.toFloat() * dp(20f))
                 canvas.drawCircle(cx, cy, r * 2.2f, stroke)
@@ -588,13 +599,13 @@ class OrreryWallpaperService : WallpaperService() {
                 dot.color = Color.argb((90 * b.scars).toInt(), 60, 20, 12)
                 canvas.drawCircle(cx + r * 0.2f, cy + r * 0.15f, r * 0.72f, dot)
             }
-            if (b.ringBuilt) {
+            if (b.ringBuilt && settings.markRings) {
                 stroke.strokeWidth = max(0.8f, dp(1f))
                 stroke.color = Color.argb(170, 130, 235, 255)
                 val rr = r * 1.5f
                 canvas.drawOval(RectF(cx - rr, cy - rr * 0.34f, cx + rr, cy + rr * 0.34f), stroke)
             }
-            if (b.elevator) {
+            if (b.elevator && settings.markRings) {
                 stroke.strokeWidth = max(0.6f, dp(0.7f))
                 stroke.color = Color.argb(150, 150, 245, 255)
                 canvas.drawLine(cx, cy - r, cx, cy - r * 2.3f, stroke)
@@ -715,7 +726,9 @@ class OrreryWallpaperService : WallpaperService() {
         }
 
         private fun drawFrontier(canvas: Canvas, t: Double) {
+            if (!settings.markFrontier && !settings.markConvoy) return
             for (k in 0 until frontier.linkN) {
+                if (!settings.markConvoy) break
                 val a = sim.bodies[factions.homeOf(frontier.linkA[k])]
                 val b = sim.bodies[factions.homeOf(frontier.linkB[k])]
                 val ax = px(a.x); val ay = py(a.y)
@@ -729,6 +742,7 @@ class OrreryWallpaperService : WallpaperService() {
                 }
             }
 
+            if (!settings.markFrontier) return
             for (d in frontier.discoveries) {
                 val r = 900f
                 val x = px(kotlin.math.cos(d.angle) * r)
@@ -779,39 +793,43 @@ class OrreryWallpaperService : WallpaperService() {
                     "  ·  ОСЕДАНО " + frontier.settled, dp(16f), dp(80f), small)
             }
         }
-         private fun drawFactions(canvas: Canvas) {
+        private fun drawFactions(canvas: Canvas) {
             if (factions.count() == 0) return
-            for (i in sim.bodies.indices) {
-                val o = factions.ownerOf(i)
-                if (o < 0) continue
-                val b = sim.bodies[i]
-                if (b.destroyed) continue
-                val r = rad(b)
-                if (r < 3f) continue
-                val cx = px(b.x); val cy = py(b.y)
-                if (cx < -60f || cx > sw + 60f || cy < -60f || cy > sh + 60f) continue
-                stroke.strokeWidth = max(0.7f, dp(0.9f))
-                stroke.color = factions.colorOf(o)
-                val rr = r * 1.3f
-                canvas.drawArc(RectF(cx - rr, cy - rr, cx + rr, cy + rr), 30f, 300f, false, stroke)
+            if (settings.markOwners) {
+                for (i in sim.bodies.indices) {
+                    val o = factions.ownerOf(i)
+                    if (o < 0) continue
+                    val b = sim.bodies[i]
+                    if (b.destroyed) continue
+                    val r = rad(b)
+                    if (r < 2f) continue
+                    val cx = px(b.x); val cy = py(b.y)
+                    if (cx < -60f || cx > sw + 60f || cy < -60f || cy > sh + 60f) continue
+                    stroke.strokeWidth = max(0.7f, dp(0.9f))
+                    stroke.color = factions.colorOf(o)
+                    val rr = r * 1.3f
+                    canvas.drawArc(RectF(cx - rr, cy - rr, cx + rr, cy + rr), 30f, 300f, false, stroke)
+                }
             }
-            var links = 0
-            for (i in 0 until factions.count()) {
-                for (j in i + 1 until factions.count()) {
-                    if (links >= 4) break
-                    val v = factions.relation(i, j)
-                    if (v > 0.35f || v < -0.35f) {
-                        val a = sim.bodies[factions.homeOf(i)]
-                        val b = sim.bodies[factions.homeOf(j)]
-                        stroke.strokeWidth = dp(0.8f)
-                        stroke.color = if (v > 0f) Color.argb(80, 201, 162, 39)
-                        else Color.argb(85, 200, 70, 55)
-                        canvas.drawLine(px(a.x), py(a.y), px(b.x), py(b.y), stroke)
-                        links++
+            if (settings.markLinks) {
+                var links = 0
+                for (i in 0 until factions.count()) {
+                    for (j in i + 1 until factions.count()) {
+                        if (links >= 4) break
+                        val v = factions.relation(i, j)
+                        if (v > 0.35f || v < -0.35f) {
+                            val a = sim.bodies[factions.homeOf(i)]
+                            val b = sim.bodies[factions.homeOf(j)]
+                            stroke.strokeWidth = dp(0.8f)
+                            stroke.color = if (v > 0f) Color.argb(80, 201, 162, 39)
+                            else Color.argb(85, 200, 70, 55)
+                            canvas.drawLine(px(a.x), py(a.y), px(b.x), py(b.y), stroke)
+                            links++
+                        }
                     }
                 }
             }
-            if (factions.count() > 0) {
+            if (settings.markLegend) {
                 var lx = dp(16f)
                 val ly = dp(64f)
                 for (i in 0 until factions.count()) {
@@ -824,13 +842,11 @@ class OrreryWallpaperService : WallpaperService() {
                 }
             }
         }
+
         private fun drawHud(canvas: Canvas) {
-            cal.timeInMillis = System.currentTimeMillis()
+            if (!settings.markHud) return
             small.color = Color.argb(150, 150, 190, 225)
-            val left = if (settings.date) String.format(Locale.US, "%02d.%02d  %02d:%02d",
-                cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.MONTH) + 1,
-                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)) + "   " else ""
-            var line = left + "K " + String.format(Locale.US, "%.2f", sim.kIndex)
+            var line = "K " + String.format(Locale.US, "%.2f", sim.kIndex)
             if (sim.colonies > 0) line += "  ·  КОЛОНИЙ " + sim.colonies
             if (sim.swarm > 0.01f) line += "  ·  РОЙ " + (sim.swarm * 100).toInt() + "%"
             if (charging && settings.chargeReaction) line += "  ·  ЭНЕРГИЯ+"
@@ -842,27 +858,46 @@ class OrreryWallpaperService : WallpaperService() {
             val fade = min(1f, min(p / 0.12f, (1f - p) / 0.15f))
             val a = (200 * fade).toInt().coerceIn(0, 255)
             when (e.type) {
-                0, 1 -> {
+               0, 1 -> {
                     val cx = px(e.x); val cy = py(e.y)
                     val sx = px(0f); val sy = py(0f)
+                    val rw = sqrt(e.x * e.x + e.y * e.y)
+                    val bright = ((1500f - rw) / 1100f).coerceIn(0.05f, 1f)
+                    val aa = (235 * bright).toInt().coerceIn(0, 255)
                     val dx = cx - sx; val dy = cy - sy
                     val d = max(1f, sqrt(dx * dx + dy * dy))
-                    val near = (300f / max(60f, d / max(0.001f, s))).coerceIn(0.3f, 1.6f)
-                    val ionL = dp(150f) * near
-                    stroke.strokeWidth = dp(2.2f)
-                    stroke.color = Color.argb(a, 130, 215, 255)
-                    canvas.drawLine(cx, cy, cx + dx / d * ionL, cy + dy / d * ionL, stroke)
-                    stroke.strokeWidth = dp(4f)
-                    stroke.color = Color.argb((a * 0.5f).toInt(), 255, 225, 170)
-                    val lag = e.rot + e.nu - 0.35f
-                    canvas.drawLine(cx, cy, cx + dx / d * ionL * 0.6f - cos(lag) * dp(40f),
-                        cy + dy / d * ionL * 0.6f - sin(lag) * dp(40f) * yScale, stroke)
-                    glow.shader = RadialGradient(cx, cy, max(1f, dp(16f)),
-                        intArrayOf(Color.argb(a, 235, 250, 255), Color.argb(0, 120, 210, 255)),
+                    val ux = dx / d; val uy = dy / d
+                    val ionL = dp(60f) + dp(210f) * bright
+                    stroke.shader = LinearGradient(cx, cy, cx + ux * ionL, cy + uy * ionL,
+                        intArrayOf(Color.argb(aa, 170, 225, 255), Color.argb(0, 90, 170, 255)),
                         floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
-                    canvas.drawCircle(cx, cy, dp(16f), glow)
+                    stroke.strokeWidth = dp(2.6f)
+                    canvas.drawLine(cx, cy, cx + ux * ionL, cy + uy * ionL, stroke)
+                    stroke.shader = null
+                    val ta = e.rot + e.nu + 1.5708f
+                    val tx = -cos(ta); val ty = -sin(ta) * yScale
+                    val tl = max(0.001f, sqrt(tx * tx + ty * ty))
+                    val ddx = ux * 0.55f + tx / tl * 0.75f
+                    val ddy = uy * 0.55f + ty / tl * 0.75f
+                    val dl = max(0.001f, sqrt(ddx * ddx + ddy * ddy))
+                    val dustL = ionL * 0.75f
+                    val ex = cx + ddx / dl * dustL
+                    val ey = cy + ddy / dl * dustL
+                    path.rewind()
+                    path.moveTo(cx, cy)
+                    path.quadTo(cx + ux * dustL * 0.45f, cy + uy * dustL * 0.45f, ex, ey)
+                    stroke.shader = LinearGradient(cx, cy, ex, ey,
+                        intArrayOf(Color.argb((aa * 0.7f).toInt(), 255, 226, 170), Color.argb(0, 255, 190, 110)),
+                        floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                    stroke.strokeWidth = dp(5f)
+                    canvas.drawPath(path, stroke)
+                    stroke.shader = null
+                    glow.shader = RadialGradient(cx, cy, max(1f, dp(14f)),
+                        intArrayOf(Color.argb(aa, 235, 250, 255), Color.argb(0, 120, 210, 255)),
+                        floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                    canvas.drawCircle(cx, cy, dp(14f), glow)
                     glow.shader = null
-                    dot.color = Color.WHITE
+                    dot.color = Color.argb(aa, 255, 255, 255)
                     canvas.drawCircle(cx, cy, dp(2.2f), dot)
                 }
                 2 -> {
