@@ -1,9 +1,6 @@
 package com.example.gearwallpaper
 
-import android.content.SharedPreferences
 import android.graphics.Color
-import org.json.JSONArray
-import org.json.JSONObject
 import java.util.Locale
 import java.util.Random
 import kotlin.math.cos
@@ -73,7 +70,6 @@ class OrrerySim {
     var pendingRandom = false
     var pendingCat = false
     var pendingRestore = false
-    var pendingReset = false
     var civSpeed = 1f
     var eventRate = 1f
     var eventsOn = true
@@ -84,31 +80,19 @@ class OrrerySim {
     var cardText = ""
     var cardTag = ""
     var cardAge = 0f
+    var cardLock = 0f
     val cardDur = 11f
     private var cardGap = 35f
     private var pendBody = -1
     private var pendText = ""
     private var pendTag = ""
     private val recentFacts = ArrayDeque<String>()
-    var cardLock = 0f
     private val warLock = FloatArray(16)
-
-    var lastSavedAt = 0L
-    private var catchingUp = false
 
     private val rng = Random(20261124L)
     private val caps = doubleArrayOf(0.0, 1e3, 1e5, 1e7, 1e10, 3e10, 1e11, 3e11)
 
-    fun capOf(b: SimBody): Double {
-        val k = (b.radius / 9f).toDouble() * (b.radius / 9f)
-        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0)
-    }
-
     init {
-        seed()
-    }
-
-    private fun seed() {
         add("Меркурий", -1, 130f, 87.969, 252.25, 5f, Color.rgb(168, 164, 158), Color.rgb(70, 68, 64), false, false)
         add("Венера", -1, 200f, 224.701, 181.98, 8f, Color.rgb(236, 208, 152), Color.rgb(110, 84, 44), false, false)
         add("Земля", -1, 275f, 365.256, 100.46, 9f, Color.rgb(86, 156, 226), Color.rgb(18, 52, 96), false, false)
@@ -131,96 +115,9 @@ class OrrerySim {
         bodies.add(SimBody(n, p, o, per, l, r, a, b, ring, icy))
     }
 
-    fun reset() {
-        bodies.clear()
-        seed()
-        simDays = 0.0
-        swarm = 0f
-        events.clear()
-        cardBody = -1
-        pendBody = -1
-        recentFacts.clear()
-        totalPop = 0.0
-        colonies = 0
-        kIndex = 0f
-        nextEvent = 30f
-    }
-
-    fun save(p: SharedPreferences) {
-        val root = JSONObject()
-        root.put("v", 1)
-        root.put("t", System.currentTimeMillis())
-        root.put("days", simDays)
-        root.put("swarm", swarm.toDouble())
-        val arr = JSONArray()
-        for (b in bodies) {
-            val o = JSONObject()
-            o.put("n", b.name)
-            o.put("st", b.stage)
-            o.put("pop", b.pop)
-            o.put("pr", b.prog.toDouble())
-            o.put("sc", b.scars.toDouble())
-            o.put("ru", b.ruined)
-            o.put("de", b.destroyed)
-            o.put("rb", b.rebuild.toDouble())
-            o.put("co", b.colonyOf)
-            o.put("ri", b.ringBuilt)
-            o.put("el", b.elevator)
-            o.put("ag", b.aggression.toDouble())
-            o.put("ct", b.colonyTimer.toDouble())
-            arr.put(o)
-        }
-        root.put("bodies", arr)
-        p.edit().putString(OrreryPrefs.SIM_STATE, root.toString()).apply()
-        lastSavedAt = System.currentTimeMillis()
-    }
-
-    fun load(p: SharedPreferences): Boolean {
-        val s = p.getString(OrreryPrefs.SIM_STATE, null) ?: return false
-        return try {
-            val root = JSONObject(s)
-            if (root.optInt("v", 0) != 1) return false
-            val arr = root.optJSONArray("bodies") ?: return false
-            if (arr.length() != bodies.size) return false
-            simDays = root.optDouble("days", 0.0)
-            swarm = root.optDouble("swarm", 0.0).toFloat()
-            for (i in bodies.indices) {
-                val o = arr.getJSONObject(i)
-                val b = bodies[i]
-                if (o.optString("n") != b.name) return false
-                b.stage = o.optInt("st", 0)
-                b.pop = o.optDouble("pop", 0.0)
-                b.prog = o.optDouble("pr", 0.0).toFloat()
-                b.scars = o.optDouble("sc", 0.0).toFloat()
-                b.ruined = o.optBoolean("ru", false)
-                b.destroyed = o.optBoolean("de", false)
-                b.rebuild = o.optDouble("rb", 0.0).toFloat()
-                b.colonyOf = o.optInt("co", -1)
-                b.ringBuilt = o.optBoolean("ri", false)
-                b.elevator = o.optBoolean("el", false)
-                b.aggression = o.optDouble("ag", 0.5).toFloat()
-                b.colonyTimer = o.optDouble("ct", 40.0).toFloat()
-            }
-            lastSavedAt = root.optLong("t", System.currentTimeMillis())
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    fun catchUp(seconds: Float, astroSpeed: Float) {
-        if (seconds <= 0f) return
-        catchingUp = true
-        val oldEvents = eventsOn
-        eventsOn = false
-        var remaining = seconds.coerceAtMost(24f * 3600f)
-        while (remaining > 0f) {
-            val dt = min(5f, remaining)
-            update(dt, astroSpeed)
-            remaining -= dt
-        }
-        eventsOn = oldEvents
-        catchingUp = false
+    fun capOf(b: SimBody): Double {
+        val k = (b.radius / 9f).toDouble() * (b.radius / 9f)
+        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0)
     }
 
     fun stageName(s: Int) = when (s) {
@@ -238,7 +135,6 @@ class OrrerySim {
     }
 
     private fun announce(i: Int, text: String, tag: String) {
-        if (catchingUp) return
         pendBody = i
         pendText = text
         pendTag = tag
@@ -276,7 +172,6 @@ class OrrerySim {
     }
 
     fun update(dt: Float, astroSpeed: Float) {
-        if (pendingReset) { pendingReset = false; reset() }
         simDays += (dt * astroSpeed).toDouble()
         val ms = max(0.02f, moonSpeed).toDouble()
         for (b in bodies) {
@@ -295,6 +190,7 @@ class OrrerySim {
             val b = bodies[i]
             b.scars = max(0f, b.scars - dt * 0.008f)
             b.flash = max(0f, b.flash - dt * 1.5f)
+            if (i < warLock.size) warLock[i] = max(0f, warLock[i] - dt)
             if (b.destroyed) continue
             if (b.colonyOf >= 0) colonies++
             if (b.pop > 0.0) {
@@ -310,12 +206,11 @@ class OrrerySim {
                     b.flashColor = Color.rgb(120, 240, 180)
                     if (b.stage >= 6) announce(i, "Новая эпоха: " + stageName(b.stage), "СИМУЛЯЦИЯ")
                 }
-                if (i < warLock.size) warLock[i] = max(0f, warLock[i] - dt)
                 if (b.stage in 4..5 && i < warLock.size && warLock[i] <= 0f &&
                     rng.nextFloat() < dt * 0.0009f * b.aggression * civSpeed) {
                     war(i)
                     warLock[i] = 900f + rng.nextFloat() * 600f
-                })
+                }
                 if (b.stage >= 5) {
                     b.colonyTimer -= dt * civSpeed
                     if (b.colonyTimer <= 0f) {
@@ -333,7 +228,7 @@ class OrrerySim {
         }
         val watts = totalPop * 2e4 * (1.0 + swarm * 40.0 + megaLevel * 400.0)
         kIndex = ((log10(max(1.0, watts)) - 6.0) / 10.0).toFloat().coerceIn(0f, 2.2f)
-        
+
         var i = events.size - 1
         while (i >= 0) {
             val e = events[i]
@@ -351,8 +246,7 @@ class OrrerySim {
         if (pendingCat) { pendingCat = false; spawn(true) }
         if (pendingRestore) { pendingRestore = false; restoreAll() }
 
-        if (!catchingUp) {
-                    cardLock = max(0f, cardLock - dt)
+        cardLock = max(0f, cardLock - dt)
         if (cardBody >= 0) {
             cardAge += dt
             if (cardAge >= cardDur) {
@@ -372,7 +266,6 @@ class OrrerySim {
                 cardGap -= dt
                 if (cardGap <= 0f) openCard()
             }
-        }
         }
     }
 
@@ -469,14 +362,17 @@ class OrrerySim {
             when (e.type) {
                 5 -> {
                     b.scars = 1f; b.pop *= 0.05; b.stage = max(0, b.stage - 2)
+                    b.prog = 0f
                     b.ruined = true; b.flash = 1f; b.flashColor = Color.rgb(255, 150, 70)
                 }
                 9 -> {
                     b.scars = 1f; b.pop *= 0.001; b.stage = max(0, b.stage - 3)
+                    b.prog = 0f
                     b.ruined = true; b.flash = 1f; b.flashColor = Color.rgb(220, 245, 255)
                 }
                 4 -> {
                     b.scars = 1f; b.pop *= 0.02; b.stage = max(0, b.stage - 2)
+                    b.prog = 0f
                     b.ruined = true; b.flash = 1f; b.flashColor = Color.rgb(160, 220, 255)
                 }
                 8 -> {
