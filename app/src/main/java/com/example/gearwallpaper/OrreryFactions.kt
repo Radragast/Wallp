@@ -228,7 +228,7 @@ class OrreryFactions {
             }
         } else emptyTimer = 0f
 
-        if (pendBody >= 0 && cardLock <= 0f && sim.cardBody < 0) {
+            if (pendBody >= 0 && cardLock <= 0f && sim.cardLock <= 0f && sim.cardBody < 0) {
             sim.cardBody = pendBody
             sim.cardTitle = pendTitle
             sim.cardText = pendText
