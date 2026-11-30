@@ -59,6 +59,7 @@ class OrreryWallpaperService : WallpaperService() {
                 OrreryPrefs.FORCE_CAT -> sim.pendingCat = true
                 OrreryPrefs.FORCE_RESTORE -> sim.pendingRestore = true
                 OrreryPrefs.FORCE_WIPE -> pendingWipe = true
+                OrreryPrefs.FORCE_FINALE -> legacy.forceNow = true
             }
             settings = OrreryPrefs.read(prefs)
             layoutDirty = true
@@ -92,6 +93,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val frontier = OrreryFrontier()
         private val panel = OrreryPanel()
         private var pendingWipe = false
+        private val legacy = OrreryLegacy()
 
         private val sim = OrrerySim()
         private val rng = Random(7L)
@@ -225,6 +227,7 @@ class OrreryWallpaperService : WallpaperService() {
                 OrreryState.store(this@OrreryWallpaperService, sim)
                 factions.store(this@OrreryWallpaperService)
                 frontier.store(this@OrreryWallpaperService)
+                legacy.store(this@OrreryWallpaperService)
             }
             if (sensorRegistered) {
                 sensorManager.unregisterListener(sensorListener)
@@ -289,6 +292,7 @@ class OrreryWallpaperService : WallpaperService() {
                 OrreryState.restore(this@OrreryWallpaperService, sim, settings)
                 factions.restore(this@OrreryWallpaperService, sim)
                 frontier.restore(this@OrreryWallpaperService, sim, factions)
+                legacy.restore(this@OrreryWallpaperService, sim, factions, frontier)
             }
             val r = Random(42L)
             stars = List((150 * settings.stars).toInt().coerceAtLeast(30)) {
@@ -365,16 +369,26 @@ class OrreryWallpaperService : WallpaperService() {
                     sim.bodies[2].stage = 4
                     sim.bodies[2].pop = 8.1e9
                     sim.bodies[2].aggression = 0.7f
+                    legacy.wipe(this@OrreryWallpaperService)
                 }
                 val boost = settings.chargeReaction && charging
-                sim.civSpeed = settings.civSpeed * (if (boost) 1.6f else 1f)
+                legacy.update(dt, sim, factions, frontier, settings)
+                while (legacy.news.isNotEmpty()) panel.push(legacy.news.removeAt(0))
+                panel.forecast = legacy.forecast
+                panel.epochTitle = legacy.epochTitle()
+                val frozen = legacy.phase >= 3
+                sim.capMul = legacy.capMul()
+                factions.allowSeed = legacy.phase == 0
+                sim.civSpeed = if (frozen) 0f else settings.civSpeed * legacy.speedMul() * (if (boost) 1.6f else 1f)
                 sim.moonSpeed = settings.moonSpeed
                 sim.eventRate = settings.rate * (if (boost) 1.35f else 1f)
-                sim.eventsOn = settings.events
+                sim.eventsOn = settings.events && legacy.phase == 0
                 sim.catOn = settings.catastrophes
                 sim.update(dt, settings.speed)
-                factions.update(dt, sim, settings)
-                frontier.update(dt, sim, factions, settings)
+                if (!frozen) {
+                    factions.update(dt, sim, settings)
+                    frontier.update(dt, sim, factions, settings)
+                }
                 if (sim.cardBody >= 0 && sim.cardAge < dt * 1.5f) {
                     panel.push(sim.cardTitle + " · " + sim.cardText)
                 }
@@ -385,6 +399,7 @@ class OrreryWallpaperService : WallpaperService() {
                     OrreryState.store(this@OrreryWallpaperService, sim)
                     factions.store(this@OrreryWallpaperService)
                     frontier.store(this@OrreryWallpaperService)
+                    legacy.store(this@OrreryWallpaperService)
                 }
 
                 if (settings.camera) {
@@ -413,6 +428,7 @@ class OrreryWallpaperService : WallpaperService() {
                 canvas.drawRect(0f, 0f, sw, sh, bg)
                 canvas.drawRect(0f, 0f, sw, sh, nebA)
                 canvas.drawRect(0f, 0f, sw, sh, nebB)
+                drawLegacyStar(canvas)
                 drawStars(canvas, t, ts)
                 drawOrbits(canvas)
                 drawSwarm(canvas)
@@ -423,10 +439,20 @@ class OrreryWallpaperService : WallpaperService() {
                 for (e in sim.events) drawEvent(canvas, e, t)
                 drawFactions(canvas)
                 drawFrontier(canvas, t)
+                drawLegacy(canvas, t)
                 panel.drawTicker(canvas, sw, sh, density)
                 if (settings.facts) drawCard(canvas)
                 drawHud(canvas)
                 canvas.drawRect(0f, 0f, sw, sh, vig)
+                if (legacy.dimAll > 0.01f) {
+                    dot.color = Color.argb((150 * legacy.dimAll).toInt().coerceIn(0, 255), 0, 0, 0)
+                    canvas.drawRect(0f, 0f, sw, sh, dot)
+                }
+                if (legacy.flash > 0.01f) {
+                    dot.color = Color.argb((210 * legacy.flash).toInt().coerceIn(0, 255),
+                        Color.red(legacy.tint), Color.green(legacy.tint), Color.blue(legacy.tint))
+                    canvas.drawRect(0f, 0f, sw, sh, dot)
+                }
             } finally {
                 try { holder.unlockCanvasAndPost(canvas) } catch (_: IllegalArgumentException) {}
             }
@@ -871,7 +897,91 @@ class OrreryWallpaperService : WallpaperService() {
                 }
             }
         }
+        private fun drawLegacyStar(canvas: Canvas) {
+            if (legacy.starBright <= 0.01f) return
+            val x = px(legacy.starX); val y = py(legacy.starY)
+            if (x < -200f || x > sw + 200f || y < -200f || y > sh + 200f) return
+            val b = legacy.starBright
+            val r = dp(6f) + dp(40f) * b
+            glow.shader = RadialGradient(x, y, max(1f, r),
+                intArrayOf(Color.argb((235 * b).toInt().coerceIn(0, 255), 255, 250, 240),
+                    Color.argb((120 * b).toInt().coerceIn(0, 255),
+                        Color.red(legacy.tint), Color.green(legacy.tint), Color.blue(legacy.tint)),
+                    Color.argb(0, 40, 60, 120)),
+                floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(x, y, r, glow)
+            glow.shader = null
+            stroke.strokeWidth = dp(1f)
+            stroke.color = Color.argb((150 * b).toInt().coerceIn(0, 255), 255, 250, 240)
+            val fl = r * 1.8f
+            canvas.drawLine(x - fl, y, x + fl, y, stroke)
+            canvas.drawLine(x, y - fl, x, y + fl, stroke)
+            dot.color = Color.argb((255 * b).toInt().coerceIn(0, 255), 255, 255, 250)
+            canvas.drawCircle(x, y, dp(2f) + dp(3f) * b, dot)
+        }
 
+        private fun drawLegacy(canvas: Canvas, t: Double) {
+            val cx = px(0f); val cy = py(0f)
+            if (legacy.frontR > 1f) {
+                val rr = legacy.frontR * s
+                stroke.strokeWidth = dp(2f)
+                stroke.color = Color.argb(90, Color.red(legacy.tint),
+                    Color.green(legacy.tint), Color.blue(legacy.tint))
+                canvas.drawOval(RectF(cx - rr, cy - rr * yScale, cx + rr, cy + rr * yScale), stroke)
+            }
+            if (legacy.wave > 0.01f) {
+                val rr = legacy.wave * 2600f * s
+                stroke.strokeWidth = dp(2.4f)
+                stroke.color = Color.argb((140 * (1f - legacy.wave)).toInt().coerceIn(0, 255), 255, 226, 160)
+                canvas.drawOval(RectF(cx - rr, cy - rr * yScale, cx + rr, cy + rr * yScale), stroke)
+            }
+            for (i in sim.bodies.indices) {
+                val b = sim.bodies[i]
+                val r = rad(b)
+                if (r < 2f) continue
+                val x = px(b.x); val y = py(b.y)
+                if (x < -60f || x > sw + 60f || y < -60f || y > sh + 60f) continue
+                if (legacy.burn > 0.02f) {
+                    dot.color = Color.argb((130 * legacy.burn).toInt().coerceIn(0, 255), 190, 60, 25)
+                    canvas.drawCircle(x, y, r, dot)
+                }
+                if (legacy.freeze > 0.02f) {
+                    dot.color = Color.argb((150 * legacy.freeze).toInt().coerceIn(0, 255), 214, 238, 252)
+                    canvas.drawCircle(x, y, r * (0.6f + 0.4f * legacy.freeze), dot)
+                }
+                if (legacy.fade > 0.02f) {
+                    dot.color = Color.argb((120 * legacy.fade).toInt().coerceIn(0, 255), 4, 6, 12)
+                    canvas.drawCircle(x, y, r, dot)
+                }
+                if (legacy.debris > 0.02f) {
+                    val rnd = Random(i * 6151L)
+                    val n = (26 * legacy.debris).toInt()
+                    for (k in 0 until n) {
+                        val a = rnd.nextFloat() * 6.283f + t.toFloat() * 0.12f
+                        val d = r * (1.4f + rnd.nextFloat() * 1.1f)
+                        dot.color = Color.argb(170, 205, 195, 175)
+                        canvas.drawCircle(x + cos(a) * d, y + sin(a) * d * yScale, max(0.6f, dp(0.9f)), dot)
+                    }
+                }
+            }
+            for (a in legacy.artifacts) {
+                val b = sim.bodies.getOrNull(a.body) ?: continue
+                val r = rad(b)
+                if (r < 2f) continue
+                val x = px(b.x) + r * 1.6f; val y = py(b.y) + r * 0.9f
+                if (x < -20f || x > sw + 20f || y < -20f || y > sh + 20f) continue
+                val sz = dp(3.2f)
+                path.rewind()
+                path.moveTo(x, y - sz)
+                path.lineTo(x + sz, y)
+                path.lineTo(x, y + sz)
+                path.lineTo(x - sz, y)
+                path.close()
+                dot.color = if (a.found) Color.argb(130, 180, 160, 110)
+                else Color.argb(230, 232, 202, 128)
+                canvas.drawPath(path, dot)
+            }
+        }
         private fun drawHud(canvas: Canvas) {
             if (!settings.markHud) return
             small.color = Color.argb(150, 150, 190, 225)
