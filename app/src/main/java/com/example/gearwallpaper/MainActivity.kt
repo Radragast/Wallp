@@ -100,6 +100,7 @@ class MainActivity : Activity() {
         switch(col, "Строка статистики сверху", OrreryPrefs.MARK_HUD, false)
         switch(col, "Бегущая строка новостей внизу", OrreryPrefs.TICKER, true)
         switch(col, "Подробная сводка в шторке", OrreryPrefs.PANEL, true)
+        switch(col, "Финалы эпох и перезапуск автоматически", OrreryPrefs.FINALE_AUTO, true)
 
         col.addView(space(dp(20)))
         col.addView(header("СОБЫТИЯ"))
@@ -125,6 +126,11 @@ class MainActivity : Activity() {
         col.addView(button("⟲ Новая история · стереть всё развитие") {
             prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
             toast("Система начнётся заново с Земли")
+        })
+        col.addView(space(dp(8)))
+        col.addView(button("✧ Завершить эпоху · сохранить наследие") {
+            prefs.edit().putLong(OrreryPrefs.FORCE_FINALE, System.nanoTime()).apply()
+            toast("Если эпоха созрела, финал начнётся")
         })
 
         col.addView(space(dp(18)))
