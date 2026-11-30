@@ -1,0 +1,120 @@
+package com.example.gearwallpaper
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import java.util.Locale
+import kotlin.math.max
+
+class OrreryPanel {
+    private val queue = ArrayList<String>()
+    private var text = ""
+    private var x = 0f
+    private var active = false
+    private var wait = 45f
+    private var notifyTimer = 5f
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val intents = arrayOf(
+        "колонизация", "наука", "рой Дайсона", "оборона",
+        "вооружение", "торговля", "атака", "восстановление"
+    )
+
+    init {
+        paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        shade.typeface = paint.typeface
+        shade.color = Color.argb(220, 0, 0, 0)
+    }
+
+    fun push(s: String) {
+        if (s.isEmpty()) return
+        if (queue.isNotEmpty() && queue.last() == s) return
+        queue.add(s)
+        while (queue.size > 10) queue.removeAt(0)
+    }
+
+    fun update(dt: Float, ctx: Context, sim: OrrerySim, f: OrreryFactions,
+               fr: OrreryFrontier, st: OrreryPrefs.Settings) {
+        if (st.ticker) {
+            if (active) {
+                x -= dt * 110f
+                if (x < -paint.measureText(text) - 40f) {
+                    active = false
+                    wait = 140f + (Math.random() * 90f).toFloat()
+                }
+            } else {
+                wait -= dt
+                if (wait <= 0f && queue.isNotEmpty()) {
+                    text = queue.removeAt(0)
+                    active = true
+                    x = -1f
+                }
+            }
+        } else active = false
+
+        notifyTimer -= dt
+        if (notifyTimer <= 0f) {
+            notifyTimer = 30f
+            if (st.panel) post(ctx, sim, f, fr) else cancel(ctx)
+        }
+    }
+
+    fun drawTicker(canvas: Canvas, w: Float, h: Float, density: Float) {
+        if (!active || text.isEmpty()) return
+        paint.textSize = 13f * density
+        shade.textSize = paint.textSize
+        if (x < 0f) x = w
+        val y = h - 96f * density
+        canvas.drawText(text, x + density, y + density, shade)
+        paint.color = Color.rgb(240, 246, 252)
+        canvas.drawText(text, x, y, paint)
+    }
+
+    private fun cancel(ctx: Context) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.cancel(4101)
+    }
+
+    private fun post(ctx: Context, sim: OrrerySim, f: OrreryFactions, fr: OrreryFrontier) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!nm.areNotificationsEnabled()) return
+        val ch = NotificationChannel("orrery_stats", "Состояние системы", NotificationManager.IMPORTANCE_LOW)
+        ch.setShowBadge(false)
+        nm.createNotificationChannel(ch)
+
+        val style = Notification.InboxStyle()
+        for (i in 0 until f.count()) {
+            val home = sim.bodies[f.homeOf(i)]
+            val it = f.intentOf(i)
+            val goal = if (it in intents.indices) intents[it] else "—"
+            style.addLine(f.nameOf(i) + " · " + goal + " · " + sim.popText(home.pop))
+        }
+        val sorted = sim.bodies.sortedByDescending { it.pop }
+        var shown = 0
+        for (b in sorted) {
+            if (b.pop <= 0.0 || shown >= 5) continue
+            style.addLine(b.name + " — " + sim.popText(b.pop) + " · " + sim.stageName(b.stage))
+            shown++
+        }
+        style.addLine("Целей " + fr.discoveries.size + " · ковчегов " + fr.arksSent +
+            " · колоний за системой " + fr.settled)
+        style.setSummaryText("Рой " + (sim.swarm * 100).toInt() + "% · инженерия " +
+            (sim.megaLevel * 100).toInt() + "%")
+
+        val n = Notification.Builder(ctx, "orrery_stats")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Система · K " + String.format(Locale.US, "%.2f", sim.kIndex))
+            .setContentText("Фракций " + f.count() + " · колоний " + sim.colonies)
+            .setStyle(style)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .build()
+        nm.notify(4101, n)
+    }
+}
