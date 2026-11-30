@@ -128,7 +128,10 @@ class OrreryFactions {
         if (list.size < 3) {
             for (i in sim.bodies.indices) {
                 val b = sim.bodies[i]
-                if (b.destroyed || b.colonyOf < 0 || owners[i] < 0) continue
+                if (b.destroyed || b.pop < 1e5) continue
+                var isHome = false
+                for (k in list.indices) if (list[k].home == i) isHome = true
+                if (isHome) continue
                 val need = if (list.size == 1) 5 else 6
                 if (b.stage >= need) { spawn(sim, i); recompute(sim); break }
             }
@@ -327,7 +330,7 @@ class OrreryFactions {
                 3 -> b.aggression = max(0.15f, b.aggression - rate * 0.004f)
                 4 -> b.aggression = min(0.95f, b.aggression + rate * 0.004f)
                 5 -> {
-                    val cap = caps[min(b.stage + 1, 7)]
+                    val cap = sim.capOf(b)
                     b.pop += (cap - b.pop) * rate * 0.012f
                     for (j in list.indices) if (j != k && list[j].alive) {
                         rel[k][j] = min(1f, rel[k][j] + rate * 0.0016f)
@@ -337,7 +340,7 @@ class OrreryFactions {
                 7 -> {
                     b.scars = max(0f, b.scars - rate * 0.02f)
                     if (b.ruined && b.scars <= 0.05f) b.ruined = false
-                    val cap = caps[min(b.stage + 1, 7)]
+                    val cap = sim.capOf(b)
                     b.pop += (cap - b.pop) * rate * 0.008f
                 }
             }
