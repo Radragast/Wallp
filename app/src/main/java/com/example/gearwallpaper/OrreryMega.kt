@@ -44,7 +44,7 @@ class OrreryMega {
     fun title(): String = if (kind in names.indices) names[kind] else ""
 
     fun scaleFor(b: SimBody): Float {
-        if (kind == 3 && b.name == "Меркурий") return 1f - 0.7f * progress
+        if (kind == 3 && b.parent < 0 && b.radius == 5f) return 1f - 0.7f * progress
         return 1f
     }
 
@@ -102,6 +102,7 @@ class OrreryMega {
             driftX = p.getFloat("drift", 0f)
         }
         progress = sim.swarm
+        sim.frozenBody = if (kind == 12) 4 else -1
         done = sim.megaLevel
         if (lg.epoch != epochSeen) {
             epochSeen = lg.epoch
@@ -395,7 +396,7 @@ class OrreryMega {
     }
 
     private fun vault(e: MegaEnv, sim: OrrerySim) {
-        val b = sim.bodies[8]
+        val b = sim.bodies[4]
         val cx = px(e, b.x); val cy = py(e, b.y)
         val r = max(3f, b.radius * e.s) * (1.5f + 0.4f * progress)
         e.stroke.strokeWidth = dp(e, 1.2f)
