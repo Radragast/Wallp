@@ -371,7 +371,8 @@ class OrreryWallpaperService : WallpaperService() {
                 val boost = settings.chargeReaction && charging
                 legacy.update(dt, sim, factions, frontier, settings)
                 while (legacy.news.isNotEmpty()) panel.push(legacy.news.removeAt(0))
-                panel.forecast = legacy.forecast
+               panel.forecast = legacy.forecast
+                panel.chronicle = legacy.chronicleLines()
                 panel.epochTitle = legacy.epochTitle()
                 val frozen = legacy.phase >= 3
                 sim.capMul = legacy.capMul()
