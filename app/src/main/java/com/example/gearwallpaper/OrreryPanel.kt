@@ -13,6 +13,7 @@ import java.util.Locale
 class OrreryPanel {
     var forecast = ""
     var epochTitle = ""
+    var chronicle: List<String> = emptyList()
     private val queue = ArrayList<String>()
     private var text = ""
     private var x = 0f
@@ -101,25 +102,29 @@ class OrreryPanel {
         ch.setShowBadge(false)
         nm.createNotificationChannel(ch)
 
-        val style = Notification.InboxStyle()
-        if (forecast.isNotEmpty()) style.addLine(forecast)
+        val lines = ArrayList<String>()
+        if (forecast.isNotEmpty()) lines.add(forecast)
         for (i in 0 until f.count()) {
             val home = sim.bodies[f.homeOf(i)]
             val it = f.intentOf(i)
             val goal = if (it in intents.indices) intents[it] else "—"
-            style.addLine(f.nameOf(i) + " · " + goal + " · " + sim.popText(home.pop))
+            lines.add(f.nameOf(i) + " · " + goal + " · " + sim.popText(home.pop))
         }
+        lines.add("Целей " + fr.discoveries.size + " · ковчегов " + fr.arksSent +
+            " · колоний за системой " + fr.settled)
         val sorted = sim.bodies.sortedByDescending { it.pop }
         var shown = 0
         for (b in sorted) {
-            if (b.pop <= 0.0 || shown >= 5) continue
-            style.addLine(b.name + " — " + sim.popText(b.pop) + " · " + sim.stageName(b.stage))
+            if (b.pop <= 0.0 || shown >= 4) continue
+            lines.add(b.name + " — " + sim.popText(b.pop) + " · " + sim.stageName(b.stage))
             shown++
         }
-        style.addLine("Целей " + fr.discoveries.size + " · ковчегов " + fr.arksSent +
-            " · колоний за системой " + fr.settled)
+        for (l in chronicle.takeLast(3)) lines.add("Летопись: $l")
+
+        val style = Notification.InboxStyle()
+        for (l in lines.take(10)) style.addLine(l)
         style.setSummaryText("Рой " + (sim.swarm * 100).toInt() + "% · инженерия " +
-            (sim.megaLevel * 100).toInt() + "%")
+            (sim.megaLevel * 100).toInt() + "% · наследие есть")
 
         val n = Notification.Builder(ctx, "orrery_stats")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
