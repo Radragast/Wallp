@@ -12,8 +12,7 @@ object OrreryState {
     private const val KEY_SWARM = "swarm"
     private const val KEY_N = "n"
     private const val MAX_CATCHUP = 28800f
-    private val FILES = arrayOf(FILE, "orrery_factions", "orrery_frontier", "orrery_legacy")
-
+    private val FILES = arrayOf(FILE, "orrery_factions", "orrery_frontier", "orrery_legacy", "orrery_story")
     private fun prefs(c: Context): SharedPreferences =
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -29,8 +28,9 @@ object OrreryState {
         return false
     }
 
-    fun wipe(c: Context) {
+  fun wipe(c: Context) {
         for (n in FILES) sp(c, n).edit().clear().apply()
+        OrreryStory.wipe(c)
     }
 
     fun store(c: Context, sim: OrrerySim) {
