@@ -57,7 +57,7 @@ class OrreryWallpaperService : WallpaperService() {
             when (key) {
                 OrreryPrefs.FORCE_RANDOM -> sim.pendingRandom = true
                 OrreryPrefs.FORCE_CAT -> sim.pendingCat = true
-                OrreryPrefs.FORCE_RESTORE -> sim.pendingRestore = true
+                OrreryPrefs.FORCE_RESTORE -> demiurge.requestAll = true
                 OrreryPrefs.FORCE_WIPE -> pendingWipe = true
                 OrreryPrefs.FORCE_FINALE -> legacy.forceNow = true
             }
@@ -94,6 +94,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val panel = OrreryPanel()
         private var pendingWipe = false
         private val legacy = OrreryLegacy()
+        private val demiurge = OrreryDemiurge()
 
         private val sim = OrrerySim()
         private val rng = Random(7L)
@@ -386,6 +387,8 @@ class OrreryWallpaperService : WallpaperService() {
                 if (!frozen) {
                     factions.update(dt, sim, settings)
                     frontier.update(dt, sim, factions, settings)
+                    demiurge.update(dt, sim, settings)
+                    while (demiurge.news.isNotEmpty()) panel.push(demiurge.news.removeAt(0))
                 }
                 if (sim.cardBody >= 0 && sim.cardAge < dt * 1.5f) {
                     panel.push(sim.cardTitle + " · " + sim.cardText)
@@ -438,6 +441,7 @@ class OrreryWallpaperService : WallpaperService() {
                 drawFactions(canvas)
                 drawFrontier(canvas, t)
                 drawLegacy(canvas, t)
+                drawDemiurge(canvas, t)
                 panel.drawTicker(canvas, sw, sh, density)
                 if (settings.facts) drawCard(canvas)
                 drawHud(canvas)
@@ -978,6 +982,60 @@ class OrreryWallpaperService : WallpaperService() {
                 dot.color = if (a.found) Color.argb(130, 180, 160, 110)
                 else Color.argb(230, 232, 202, 128)
                 canvas.drawPath(path, dot)
+            }
+        }
+                private fun drawDemiurge(canvas: Canvas, t: Double) {
+            for (a in demiurge.acts) {
+                val b = sim.bodies.getOrNull(a.body) ?: continue
+                val k = (a.t / a.dur).coerceIn(0f, 1f)
+                val fade = min(1f, min(k / 0.15f, (1f - k) / 0.2f)).coerceIn(0f, 1f)
+                if (fade <= 0.01f) continue
+                val cx = px(b.x); val cy = py(b.y)
+                if (cx < -120f || cx > sw + 120f || cy < -120f || cy > sh + 120f) continue
+                val r = max(3f, rad(b))
+                val al = (200 * fade).toInt().coerceIn(0, 255)
+                val top = cy - sh * 0.55f
+
+                glow.shader = LinearGradient(cx, top, cx, cy,
+                    intArrayOf(Color.argb(0, 255, 226, 160),
+                        Color.argb((al * 0.45f).toInt().coerceIn(0, 255), 255, 226, 160)),
+                    floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                val cw = r * (0.45f + 0.35f * k)
+                canvas.drawRect(cx - cw, top, cx + cw, cy, glow)
+                glow.shader = null
+
+                val ry = top + (cy - top) * k
+                stroke.strokeWidth = dp(1.4f)
+                stroke.color = Color.argb(al, 255, 232, 176)
+                canvas.drawOval(RectF(cx - r * 1.7f, ry - r * 0.42f, cx + r * 1.7f, ry + r * 0.42f), stroke)
+
+                glow.shader = RadialGradient(cx, cy, max(1f, r * 3f),
+                    intArrayOf(Color.argb((al * 0.55f).toInt().coerceIn(0, 255), 255, 236, 190),
+                        Color.argb(0, 200, 150, 60)),
+                    floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawCircle(cx, cy, r * 3f, glow)
+                glow.shader = null
+
+                if (k > 0.7f) {
+                    val e = ((k - 0.7f) / 0.3f).coerceIn(0f, 1f)
+                    stroke.strokeWidth = dp(1.6f)
+                    stroke.color = Color.argb((al * (1f - e)).toInt().coerceIn(0, 255), 255, 240, 200)
+                    canvas.drawCircle(cx, cy, r * (1.4f + e * 3.2f), stroke)
+                }
+
+                val rnd = Random(a.body * 977L)
+                for (j in 0 until 12) {
+                    val ph = (k + rnd.nextFloat()) % 1f
+                    val ax = cx + (rnd.nextFloat() - 0.5f) * r * 2.2f
+                    val ay = cy - ph * r * 3f
+                    dot.color = Color.argb((al * (1f - ph)).toInt().coerceIn(0, 255), 255, 236, 190)
+                    canvas.drawCircle(ax, ay, max(0.6f, dp(1f)), dot)
+                }
+
+                small.color = Color.argb(al, 236, 210, 150)
+                small.textAlign = Paint.Align.CENTER
+                canvas.drawText(a.label, cx, cy + r * 2.4f + dp(12f), small)
+                small.textAlign = Paint.Align.LEFT
             }
         }
         private fun drawHud(canvas: Canvas) {
