@@ -112,24 +112,20 @@ class MainActivity : Activity() {
             prefs.edit().putLong(OrreryPrefs.FORCE_CAT, System.nanoTime()).apply()
             toast("Катастрофа запущена")
         })
-        col.addView(space(dp(8)))
-        col.addView(button("✚ Восстановить повреждённые миры") {
-            prefs.edit().putLong(OrreryPrefs.FORCE_RESTORE, System.nanoTime()).apply()
-            toast("Протокол «Генезис» запущен")
-        })
-        col.addView(space(dp(8)))
-        col.addView(button("⟲ Новая история · стереть всё развитие") {
-        col.addView(space(dp(8)))
-        col.addView(button("Летопись эпох") {
-            startActivity(Intent(this, StoryActivity::class.java))
-        })    prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
-            toast("Система начнётся заново с Земли")
-        })
-        col.addView(space(dp(8)))
-        col.addView(button("✧ Завершить эпоху · сохранить наследие") {
-            prefs.edit().putLong(OrreryPrefs.FORCE_FINALE, System.nanoTime()).apply()
-            toast("Если эпоха созрела, финал начнётся")
-        })
+        
+col.addView(space(dp(8)))
+col.addView(button("Летопись эпох") {
+    startActivity(Intent(this, StoryActivity::class.java))
+})
+col.addView(button("Начать заново с Земли") {          // ← вернуть эту строку
+    prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
+    toast("Система начнётся заново с Земли")
+})
+col.addView(space(dp(8)))
+col.addView(button("✧ Завершить эпоху · сохранить наследие") {
+    prefs.edit().putLong(OrreryPrefs.FORCE_FINALE, System.nanoTime()).apply()
+    toast("Если эпоха созрела, финал начнётся")
+})
 
         col.addView(space(dp(18)))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
