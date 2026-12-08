@@ -2,6 +2,7 @@ package com.example.gearwallpaper
 
 import android.content.Context
 import android.graphics.Color
+import java.util.Locale
 import java.util.Random
 import kotlin.math.max
 import kotlin.math.min
@@ -89,18 +90,23 @@ class OrreryLegacy {
         var top = 0
         var inhabited = 0
         var maxAgg = 0f
-        var minCaution = 1f
-        var maxBio = 0f
-        var maxSci = 0f
-        var minExp = 1f
+        var domPop = -1.0
+        var domCaution = 0f
+        var domSci = 0f
+        var domExp = 1f
+        var domBio = 0f
         for (k in 0 until f.count()) {
             if (!f.aliveOf(k)) continue
             alive++
             maxAgg = max(maxAgg, f.aggressionOf(k))
-            minCaution = min(minCaution, f.cautionOf(k))
-            maxBio = max(maxBio, f.bioOf(k))
-            maxSci = max(maxSci, f.scienceOf(k))
-            minExp = min(minExp, f.expansionOf(k))
+            val p = sim.bodies[f.homeOf(k)].pop
+            if (p > domPop) {
+                domPop = p
+                domCaution = f.cautionOf(k)
+                domSci = f.scienceOf(k)
+                domExp = f.expansionOf(k)
+                domBio = f.bioOf(k)
+            }
         }
         for (b in sim.bodies) {
             if (b.pop > 1e3) inhabited++
@@ -108,17 +114,19 @@ class OrreryLegacy {
         }
         var allTrade = f.count() >= 2
         var allWar = f.count() >= 2
+        var anyWar = false
         for (a in 0 until f.count()) for (b in a + 1 until f.count()) {
             val v = f.relation(a, b)
             if (v < 0.7f) allTrade = false
             if (v > -0.6f) allWar = false
+            if (v < -0.35f) anyWar = true
         }
         return when (i) {
             0 -> if (sim.megaLevel >= 1f && alive >= 2 && top >= 2) 1f else 0f
             1 -> if (fr.settled >= 5 && sim.megaLevel >= 0.6f) 0.9f else 0f
             2 -> if (allTrade) 1.1f else 0f
-            3 -> if (minCaution < 0.45f && maxSci > 0.6f && minExp < 0.4f && sim.megaLevel > 0.3f) 0.7f else 0f
-            4 -> if (maxBio > 0.6f && inhabited >= 6 && !allWar) 0.8f else 0f
+            3 -> if (domCaution > 0.6f && domSci > 0.6f && domExp < 0.45f && sim.megaLevel > 0.3f) 0.7f else 0f
+            4 -> if (domBio > 0.6f && inhabited >= 6 && !anyWar) 0.8f else 0f
             5 -> if (sim.megaLevel > 0.4f) 0.5f else 0f
             6 -> if (sim.megaLevel > 0.3f) 0.4f else 0f
             7 -> if (sim.swarm > 0.7f && sim.megaLevel > 0.3f) 0.45f else 0f
@@ -157,6 +165,7 @@ class OrreryLegacy {
         phaseT = 0f
         changed = false
         applied = false
+        newsT = 300f
         script = defs[i].script
         tint = defs[i].tint
         val a = rng.nextFloat() * 6.2832f
@@ -165,8 +174,8 @@ class OrreryLegacy {
         say("Астрономы фиксируют аномалию: возможен " + defs[i].name)
     }
 
-    private fun dur(p: Int, sim: OrrerySim): Float {
-        val k = max(0.2f, sim.civSpeed)
+    private fun dur(p: Int, speed: Float): Float {
+        val k = max(0.2f, speed)
         return when (p) {
             1 -> 900f / k
             2 -> 600f / k
@@ -212,9 +221,10 @@ class OrreryLegacy {
             return
         }
 
+        val speed = st.civSpeed * speedMul()
         val d = defs[id]
         phaseT += dt
-        val k = (phaseT / dur(phase, sim)).coerceIn(0f, 1f)
+        val k = (phaseT / dur(phase, speed)).coerceIn(0f, 1f)
         newsT -= dt
 
         when (phase) {
@@ -298,6 +308,19 @@ class OrreryLegacy {
         else -> "только артефакты"
     }
 
+    private fun artifactHosts(sim: OrrerySim): List<Int> {
+        val out = ArrayList<Int>()
+        for (i in sim.bodies.indices) {
+            val b = sim.bodies[i]
+            val reachable = i == 2 || b.name == "Марс" || b.name == "Луна" || b.icy
+            if (!reachable) continue
+            var busy = false
+            for (a in artifacts) if (a.body == i && !a.found) busy = true
+            if (!busy) out.add(i)
+        }
+        return out
+    }
+
     private fun climax(sim: OrrerySim, f: OrreryFactions, fr: OrreryFrontier) {
         if (applied) return
         applied = true
@@ -317,7 +340,7 @@ class OrreryLegacy {
             if (ok) survivors.add(i)
         }
 
-        chronicle.add("Эпоха " + epoch + " · K " + String.format("%.2f", sim.kIndex) +
+        chronicle.add("Эпоха " + epoch + " · K " + String.format(Locale.US, "%.2f", sim.kIndex) +
             " · " + d.name + " · фракций " + f.count() + " · колоний " + sim.colonies)
         while (chronicle.size > 8) chronicle.removeAt(0)
 
@@ -338,12 +361,14 @@ class OrreryLegacy {
             f.heir = heir.copyOf()
         }
 
+        val hosts = artifactHosts(sim)
         val n = min(3, 1 + level / 4)
         for (k in 0 until n) {
-            val body = rng.nextInt(sim.bodies.size)
-            var dup = false
-            for (a in artifacts) if (a.body == body && !a.found) dup = true
-            if (!dup) artifacts.add(LegacyArtifact(body, rng.nextInt(3), false))
+            if (hosts.isEmpty()) break
+            val pickIdx = rng.nextInt(hosts.size)
+            val body = hosts[pickIdx]
+            artifacts.add(LegacyArtifact(body, rng.nextInt(3), false))
+            hosts.removeAt(pickIdx)
         }
         while (artifacts.size > 12) artifacts.removeAt(0)
 
