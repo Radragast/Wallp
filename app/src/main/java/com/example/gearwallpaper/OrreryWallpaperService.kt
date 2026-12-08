@@ -94,6 +94,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val panel = OrreryPanel()
         private var pendingWipe = false
         private val legacy = OrreryLegacy()
+        private val mega = OrreryMega()
         private val demiurge = OrreryDemiurge()
 
         private val sim = OrrerySim()
@@ -267,7 +268,7 @@ class OrreryWallpaperService : WallpaperService() {
         private fun smooth(p: Float) = p * p * (3f - 2f * p)
         private fun px(x: Float) = (x - camX) * s + sw / 2f + pageShift
         private fun py(y: Float) = (y * yScale - camY) * s + sh / 2f
-        private fun rad(b: SimBody) = max(1.2f, b.radius * s * settings.planetSize)
+        private fun rad(b: SimBody) = max(1.2f, b.radius * s * settings.planetSize * mega.scaleFor(b))
 
         private fun rebuild() {
             val w = surfaceW.toFloat()
@@ -385,6 +386,7 @@ class OrreryWallpaperService : WallpaperService() {
                 sim.catOn = settings.catastrophes
                 sim.update(dt, settings.speed)
                 if (!frozen) {
+                    mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
                     factions.update(dt, sim, settings)
                     frontier.update(dt, sim, factions, settings)
                     demiurge.update(dt, sim, settings)
@@ -423,6 +425,7 @@ class OrreryWallpaperService : WallpaperService() {
                 val ts = if (settings.sensorTilt) settings.tiltStrength else 0f
                 camX += tiltX * 55f * ts
                 camY += tiltY * 38f * ts
+                camX += mega.driftX
                 s = baseScale * camZoom * settings.systemScale
                 pageShift = if (settings.multiScreen) -(xOffset - 0.5f) * sw * (pages - 1) * 0.5f else 0f
 
@@ -440,6 +443,8 @@ class OrreryWallpaperService : WallpaperService() {
                 for (e in sim.events) drawEvent(canvas, e, t)
                 drawFactions(canvas)
                 drawFrontier(canvas, t)
+                mega.draw(MegaEnv(canvas, s, yScale, sw, sh, density, t.toFloat(),
+                camX, camY, pageShift, dot, stroke, glow, disc, small, path), sim)
                 drawLegacy(canvas, t)
                 drawDemiurge(canvas, t)
                 panel.drawTicker(canvas, sw, sh, density)
@@ -508,6 +513,7 @@ class OrreryWallpaperService : WallpaperService() {
         }
 
         private fun drawSwarm(canvas: Canvas) {
+            if (mega.kind != 0) return
             if (sim.swarm <= 0.001f) return
             val n = (sim.swarm * 150f).toInt()
             val cx = px(0f); val cy = py(0f)
@@ -540,7 +546,7 @@ class OrreryWallpaperService : WallpaperService() {
                 canvas.drawCircle(cx, cy, r * 9f, glow)
                 glow.shader = null
             }
-            if (sim.megaLevel > 0.01f) {
+            if (sim.megaLevel > 0.01f && mega.kind == 0) {
                 stroke.strokeWidth = max(1f, dp(1.6f))
                 stroke.color = Color.argb(150, 255, 214, 150)
                 val rr = r * 3.4f
