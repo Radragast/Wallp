@@ -83,7 +83,7 @@ object OrreryPrefs {
         p.getBoolean(EVENTS, true), p.getFloat(RATE, 1f), p.getBoolean(CATASTROPHES, true),
         p.getBoolean(MULTI_SCREEN, true), p.getFloat(SYSTEM_SCALE, 1f),
         p.getFloat(PLANET_SIZE, 1.4f), p.getFloat(CIV_SPEED, 1f),
-        p.getBoolean(CAMERA, true), p.getBoolean(FACTS, true),
+        false, p.getBoolean(FACTS, true),
         p.getBoolean(SENSOR_TILT, true), p.getFloat(TILT_STRENGTH, 1f),
         p.getBoolean(CHARGE_REACTION, true),
         p.getBoolean(MARK_OWNERS, true), p.getBoolean(MARK_RINGS, false),
