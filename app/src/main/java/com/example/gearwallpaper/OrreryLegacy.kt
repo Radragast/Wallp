@@ -308,7 +308,7 @@ class OrreryLegacy {
         else -> "только артефакты"
     }
 
-    private fun artifactHosts(sim: OrrerySim): List<Int> {
+    private fun artifactHosts(sim: OrrerySim): ArrayList<Int> {
         val out = ArrayList<Int>()
         for (i in sim.bodies.indices) {
             val b = sim.bodies[i]
