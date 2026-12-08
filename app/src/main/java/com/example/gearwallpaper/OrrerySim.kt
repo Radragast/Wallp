@@ -64,6 +64,7 @@ class OrrerySim {
     var swarm = 0f
     var megaLevel = 0f
     var capMul = 1f
+    var frozenBody = -1
     var kIndex = 0f
     var totalPop = 0.0
     var colonies = 0
@@ -175,7 +176,9 @@ class OrrerySim {
     fun update(dt: Float, astroSpeed: Float) {
         simDays += (dt * astroSpeed).toDouble()
         val ms = max(0.02f, moonSpeed).toDouble()
-        for (b in bodies) {
+        for (bi in bodies.indices) {
+            if (bi == frozenBody) continue
+            val b = bodies[bi]
             val per = if (b.parent >= 0) b.period / ms else b.period
             val ang = Math.toRadians((b.l0 + 360.0 * simDays / per) % 360.0)
             val ox = if (b.parent >= 0) bodies[b.parent].x else 0f
