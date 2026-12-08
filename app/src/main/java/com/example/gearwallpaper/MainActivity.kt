@@ -48,11 +48,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         })
         col.addView(space(dp(16)))
-        col.addView(button("⚙ Часовой механизм") { openPreview(GearWallpaperService::class.java) })
-        col.addView(space(dp(8)))
         col.addView(button("🪐 Планетарные часы · живая система") { openPreview(OrreryWallpaperService::class.java) })
-        col.addView(space(dp(8)))
-        col.addView(button("🚀 Космический полёт") { openPreview(SpaceCombatWallpaperService::class.java) })
         col.addView(space(dp(8)))
         col.addView(button("Список живых обоев (запасной)") { openChooser() })
 
@@ -64,7 +60,6 @@ class MainActivity : Activity() {
 
         col.addView(space(dp(20)))
         col.addView(header("КАМЕРА И МАСШТАБ"))
-        switch(col, "Наезд камеры с плавным возвратом", OrreryPrefs.CAMERA, true)
         switch(col, "Растянуть на все экраны", OrreryPrefs.MULTI_SCREEN, true)
         slider(col, "Масштаб системы", OrreryPrefs.SYSTEM_SCALE, 0.5f, 2.5f)
         slider(col, "Размер планет", OrreryPrefs.PLANET_SIZE, 0.6f, 3f)
