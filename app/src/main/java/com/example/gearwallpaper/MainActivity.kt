@@ -119,7 +119,10 @@ class MainActivity : Activity() {
         })
         col.addView(space(dp(8)))
         col.addView(button("⟲ Новая история · стереть всё развитие") {
-            prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
+        col.addView(space(dp(8)))
+        col.addView(button("Летопись эпох") {
+            startActivity(Intent(this, StoryActivity::class.java))
+        })    prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
             toast("Система начнётся заново с Земли")
         })
         col.addView(space(dp(8)))
