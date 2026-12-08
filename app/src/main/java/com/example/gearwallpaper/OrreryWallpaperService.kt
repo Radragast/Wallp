@@ -389,6 +389,7 @@ class OrreryWallpaperService : WallpaperService() {
                     mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
                     factions.update(dt, sim, settings)
                     frontier.update(dt, sim, factions, settings)
+                OrreryStory.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
                     demiurge.update(dt, sim, settings)
                     while (demiurge.news.isNotEmpty()) panel.push(demiurge.news.removeAt(0))
                 }
