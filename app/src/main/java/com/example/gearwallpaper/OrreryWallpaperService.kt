@@ -289,10 +289,7 @@ class OrreryWallpaperService : WallpaperService() {
             }
             if (!stateLoaded) {
                 stateLoaded = true
-                OrreryState.restore(this@OrreryWallpaperService, sim, settings)
-                factions.restore(this@OrreryWallpaperService, sim)
-                frontier.restore(this@OrreryWallpaperService, sim, factions)
-                legacy.restore(this@OrreryWallpaperService, sim, factions, frontier)
+                OrreryState.restore(this@OrreryWallpaperService, sim, factions, frontier, legacy, settings)
             }
             val r = Random(42L)
             stars = List((150 * settings.stars).toInt().coerceAtLeast(30)) {
