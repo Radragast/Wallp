@@ -92,6 +92,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val factions = OrreryFactions()
         private val frontier = OrreryFrontier()
         private val panel = OrreryPanel()
+        private val news = OrreryNews()
         private var pendingWipe = false
         private val legacy = OrreryLegacy()
         private val mega = OrreryMega()
@@ -372,8 +373,8 @@ class OrreryWallpaperService : WallpaperService() {
                 }
                 val boost = settings.chargeReaction && charging
                 legacy.update(dt, sim, factions, frontier, settings)
-                while (legacy.news.isNotEmpty()) panel.push(legacy.news.removeAt(0))
-               panel.forecast = legacy.forecast
+                legacy.news.clear()
+                panel.forecast = legacy.forecast
                 panel.chronicle = legacy.chronicleLines()
                 panel.epochTitle = legacy.epochTitle()
                 val frozen = legacy.phase >= 3
@@ -393,9 +394,8 @@ class OrreryWallpaperService : WallpaperService() {
                     demiurge.update(dt, sim, settings)
                     while (demiurge.news.isNotEmpty()) panel.push(demiurge.news.removeAt(0))
                 }
-                if (sim.cardBody >= 0 && sim.cardAge < dt * 1.5f) {
-                    panel.push(sim.cardTitle + " · " + sim.cardText)
-                }
+                news.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
+                while (news.out.isNotEmpty()) panel.push(news.out.removeAt(0))
                 panel.update(dt, this@OrreryWallpaperService, sim, factions, frontier, settings)
                 saveTimer += dt
                 if (saveTimer >= 30f) {
