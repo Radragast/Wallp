@@ -21,12 +21,18 @@ jobs:
           : "${KS:?Добавь секрет KEYSTORE_BASE64}"
           echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
       - run: chmod +x gradlew
+      - name: Verify keystore
+        run: test -s "$RUNNER_TEMP/release.jks" || { echo "Ключ не развёрнут"; exit 1; }
       - name: Build
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: ./gradlew assembleRelease --no-daemon
+      - name: Verify signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
       - name: Collect
         run: |
           mkdir -p out
