@@ -67,6 +67,10 @@ class DetailActivity : Activity() {
             setOnClickListener { act() }
         })
     }
+    private fun addSpark(data: List<Float>, ep: List<Int>, label: String, value: String, color: Int) {
+        col.addView(SparkView(this, data, ep, label, value, color, 72))
+        col.addView(TextView(this).apply { height = dp(8) })
+    }
 
     private fun render() {
         col.removeAllViews()
@@ -93,6 +97,22 @@ class DetailActivity : Activity() {
         line("Население — " + OrrerySnapshot.popText(s.totalPop))
         line("Колоний " + s.colonies + " · фракций " + s.factions.size +
             " · сутки " + s.days.toInt(), true)
+
+        head("ГРАФИКИ")
+        val h = OrreryHistory.read(this)
+        if (h.pop.size < 2) {
+            line("История накапливается: снимок раз в 30 секунд.", true)
+        } else {
+            line("Окно " + (h.pop.size * h.stepSec / 60) + " мин · шаг " + h.stepSec +
+                " с · пунктир — смена эпохи", true)
+            addSpark(h.pop, h.epochs, "НАСЕЛЕНИЕ · log",
+                OrrerySnapshot.popText(s.totalPop), Color.rgb(140, 230, 255))
+            addSpark(h.k, h.epochs, "ИНДЕКС K", f2(s.k), Color.rgb(228, 199, 124))
+            addSpark(h.colonies, h.epochs, "КОЛОНИИ",
+                s.colonies.toString(), Color.rgb(150, 240, 190))
+            addSpark(h.factions, h.epochs, "ФРАКЦИИ",
+                s.factions.size.toString(), Color.rgb(200, 170, 255))
+        }
 
         head("МИРЫ")
         for (b in s.bodies) {
