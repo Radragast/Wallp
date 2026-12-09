@@ -12,7 +12,7 @@ object OrreryState {
     private const val KEY_SWARM = "swarm"
     private const val KEY_N = "n"
     private const val MAX_CATCHUP = 28800f
-    private val FILES = arrayOf(FILE, "orrery_factions", "orrery_frontier", "orrery_legacy", "orrery_story")
+    private val FILES = arrayOf(FILE, "orrery_factions", "orrery_frontier", "orrery_legacy", "orrery_story","orrery_news")
     private fun prefs(c: Context): SharedPreferences =
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
