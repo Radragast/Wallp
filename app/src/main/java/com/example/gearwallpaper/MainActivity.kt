@@ -114,9 +114,13 @@ class MainActivity : Activity() {
         })
         
 col.addView(space(dp(8)))
-col.addView(button("Летопись эпох") {
-    startActivity(Intent(this, StoryActivity::class.java))
-})
+        col.addView(button("Летопись эпох") {
+            startActivity(Intent(this, StoryActivity::class.java))
+        })
+        col.addView(space(dp(8)))
+        col.addView(button("Подробная сводка") {
+            startActivity(Intent(this, DetailActivity::class.java))
+        })
 col.addView(button("Начать заново с Земли") {          // ← вернуть эту строку
     prefs.edit().putLong(OrreryPrefs.FORCE_WIPE, System.nanoTime()).apply()
     toast("Система начнётся заново с Земли")
