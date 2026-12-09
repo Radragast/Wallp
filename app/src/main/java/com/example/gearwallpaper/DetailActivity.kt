@@ -139,11 +139,11 @@ class DetailActivity : Activity() {
             var t = f.name + " · " + OrrerySnapshot.intents[f.intent]
             if (!f.alive) t += " · вымерла"
             line(t)
-            line("экспансия  " + bar(f.expansion) + "  " + f2(f.expansion), true)
-            line("наука      " + bar(f.science) + "  " + f2(f.science), true)
-            line("агрессия   " + bar(f.aggression) + "  " + f2(f.aggression), true)
-            line("осторожно  " + bar(f.caution) + "  " + f2(f.caution), true)
-            line("биосфера   " + bar(f.bio) + "  " + f2(f.bio), true)
+            line("экспансия    " + bar(f.expansion) + "  " + f2(f.expansion), true)
+            line("наука        " + bar(f.science) + "  " + f2(f.science), true)
+            line("агрессия     " + bar(f.aggression) + "  " + f2(f.aggression), true)
+            line("осторожность " + bar(f.caution) + "  " + f2(f.caution), true)
+            line("биосфера     " + bar(f.bio) + "  " + f2(f.bio), true)
             val rel = StringBuilder("отношения:")
             for (j in s.factions.indices) {
                 if (j == i) continue
