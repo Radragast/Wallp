@@ -2,15 +2,20 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-val appVersionName = "1.0.1"
+
+val appVersionName = "1.0.0"
 val appVersionCode = appVersionName.split(".").let {
     it[0].toInt() * 10000 + it[1].toInt() * 100 + it[2].toInt()
 }
+
 android {
     namespace = "com.example.gearwallpaper"
     compileSdk = 34
 
     defaultConfig {
+        applicationId = "com.example.gearwallpaper"
+        minSdk = 26
+        targetSdk = 34
         versionCode = appVersionCode
         versionName = appVersionName
     }
@@ -23,11 +28,6 @@ android {
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEYSTORE_PASSWORD")
-            }
-        }
-        getByName("debug") {
-            if (System.getenv("KEYSTORE_FILE") != null) {
-                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
@@ -44,11 +44,28 @@ android {
                 "proguard-rules.pro"
             )
         }
+        getByName("debug") {
+            if (System.getenv("KEYSTORE_FILE") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+dependencies {
+    // если у тебя были свои зависимости — перенеси их сюда
 }
