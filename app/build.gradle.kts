@@ -25,6 +25,11 @@ android {
                 keyPassword = System.getenv("KEYSTORE_PASSWORD")
             }
         }
+        getByName("debug") {
+            if (System.getenv("KEYSTORE_FILE") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     buildTypes {
