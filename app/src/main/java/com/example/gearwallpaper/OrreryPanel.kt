@@ -3,7 +3,9 @@ package com.example.gearwallpaper
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -126,8 +128,13 @@ class OrreryPanel {
         style.setSummaryText("Рой " + (sim.swarm * 100).toInt() + "% · инженерия " +
             (sim.megaLevel * 100).toInt() + "% · наследие есть")
 
+        val pi = PendingIntent.getActivity(
+            ctx, 0, Intent(ctx, DetailActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         val n = Notification.Builder(ctx, "orrery_stats")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentIntent(pi)
             .setContentTitle((if (epochTitle.isEmpty()) "Система" else epochTitle) +
                 " · K " + String.format(Locale.US, "%.2f", sim.kIndex))
             .setContentText("Фракций " + f.count() + " · колоний " + sim.colonies)
