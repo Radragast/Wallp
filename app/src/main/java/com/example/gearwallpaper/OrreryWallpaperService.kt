@@ -396,6 +396,7 @@ class OrreryWallpaperService : WallpaperService() {
                 }
                 news.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
                 while (news.out.isNotEmpty()) panel.push(news.out.removeAt(0))
+                OrreryHistory.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
                 panel.update(dt, this@OrreryWallpaperService, sim, factions, frontier, settings)
                 saveTimer += dt
                 if (saveTimer >= 30f) {
