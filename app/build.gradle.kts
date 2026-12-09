@@ -2,17 +2,17 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-
+val appVersionName = "1.0.1"
+val appVersionCode = appVersionName.split(".").let {
+    it[0].toInt() * 10000 + it[1].toInt() * 100 + it[2].toInt()
+}
 android {
     namespace = "com.example.gearwallpaper"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.gearwallpaper"
-        minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     signingConfigs {
