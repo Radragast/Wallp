@@ -87,21 +87,21 @@ object OrreryState {
             sim.megaLevel = p.getFloat("mega", 0f)
             for (i in 0 until count) {
                 val line = p.getString("b$i", null) ?: continue
-                val a = line.split('|')
-                if (a.size < 12) continue
+                val parts = line.split('|')
+                if (parts.size < 12) continue
                 val b = sim.bodies[i]
-                b.stage = (a[0].toIntOrNull() ?: 0).coerceIn(0, 7)
-                b.pop = a[1].toDoubleOrNull() ?: 0.0
-                b.prog = a[2].toFloatOrNull() ?: 0f
-                b.scars = a[3].toFloatOrNull() ?: 0f
-                b.ruined = a[4] == "1"
-                b.destroyed = a[5] == "1"
-                b.rebuild = a[6].toFloatOrNull() ?: 0f
-                b.colonyOf = a[7].toIntOrNull() ?: -1
-                b.ringBuilt = a[8] == "1"
-                b.elevator = a[9] == "1"
-                b.aggression = a[10].toFloatOrNull() ?: 0.5f
-                b.colonyTimer = f[11].toFloatOrNull() ?: 40f
+                b.stage = (parts[0].toIntOrNull() ?: 0).coerceIn(0, 7)
+                b.pop = parts[1].toDoubleOrNull() ?: 0.0
+                b.prog = parts[2].toFloatOrNull() ?: 0f
+                b.scars = parts[3].toFloatOrNull() ?: 0f
+                b.ruined = parts[4] == "1"
+                b.destroyed = parts[5] == "1"
+                b.rebuild = parts[6].toFloatOrNull() ?: 0f
+                b.colonyOf = parts[7].toIntOrNull() ?: -1
+                b.ringBuilt = parts[8] == "1"
+                b.elevator = parts[9] == "1"
+                b.aggression = parts[10].toFloatOrNull() ?: 0.5f
+                b.colonyTimer = parts[11].toFloatOrNull() ?: 40f
                 b.path = p.getInt("p$i", -1)
                 oldStage[i] = b.stage
                 oldColony[i] = b.colonyOf
