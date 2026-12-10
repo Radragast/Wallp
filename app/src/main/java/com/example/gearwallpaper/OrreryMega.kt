@@ -24,8 +24,11 @@ class MegaEnv(
 )
 
 class OrreryMega {
-    var kind = 0
+    var kind = -1
     var driftX = 0f
+    var candidates = IntArray(0)
+    var pending = false
+    private var pendingTimer = 1200f
     private var lastKind = -1
     private var epochSeen = -1
     private var loaded = false
@@ -51,6 +54,57 @@ class OrreryMega {
     private var progress = 0f
     private var done = 0f
 
+        private fun pickCandidates(f: OrreryFactions): IntArray {
+        val ids = ArrayList<Int>()
+        val w = ArrayList<Float>()
+        fun add(i: Int, v: Float) {
+            if (i == lastKind || v <= 0.02f) return
+            ids.add(i); w.add(v)
+        }
+        var sci = 0f; var exp = 0f; var bio = 0f; var agg = 0f; var cau = 0f
+        var best = -1; var bp = -1f
+        for (k in 0 until f.count()) {
+            if (!f.aliveOf(k)) continue
+            val ww = f.scienceOf(k) + f.expansionOf(k)
+            if (ww > bp) {
+                bp = ww; best = k
+                sci = f.scienceOf(k); exp = f.expansionOf(k)
+                bio = f.bioOf(k); agg = f.aggressionOf(k); cau = f.cautionOf(k)
+            }
+        }
+        add(0, 0.35f)
+        add(1, 0.5f + exp * 0.3f)
+        add(2, 0.5f + cau * 0.3f)
+        add(3, 0.35f + exp * 0.4f)
+        add(4, exp * 1.1f)
+        add(5, sci * 0.7f)
+        add(6, sci * 0.9f + agg * 0.4f)
+        add(7, sci * 1.0f)
+        add(8, sci * 1.1f)
+        add(9, exp * 0.7f + cau * 0.4f)
+        add(10, exp * 0.9f)
+        add(11, sci * 0.6f + bio * 0.5f)
+        add(12, cau * 1.0f)
+        add(13, bio * 1.2f)
+        add(14, agg * 1.2f)
+        if (ids.isEmpty()) return IntArray(0)
+        var total = 0f
+        for (v in w) total += v
+        val pairs = ArrayList<Pair<Int, Float>>()
+        for (k in ids.indices) pairs.add(Pair(ids[k], w[k] / total))
+        pairs.sortByDescending { it.second }
+        val out = IntArray(min(3, pairs.size))
+        for (i in out.indices) out[i] = pairs[i].first
+        return out
+    }
+
+    fun pickCandidate(i: Int) {
+        if (i in candidates) {
+            kind = i
+            pending = false
+            candidates = IntArray(0)
+        }
+    }
     private fun pick(f: OrreryFactions): Int {
         var sci = 0f; var exp = 0f; var bio = 0f; var agg = 0f; var cau = 0f
         var best = -1; var bp = -1f
@@ -96,10 +150,18 @@ class OrreryMega {
         val p = ctx.getSharedPreferences("orrery_mega", Context.MODE_PRIVATE)
         if (!loaded) {
             loaded = true
-            kind = p.getInt("kind", 0)
+            kind = p.getInt("kind", -1)
             lastKind = p.getInt("last", -1)
             epochSeen = p.getInt("ep", lg.epoch)
             driftX = p.getFloat("drift", 0f)
+            pending = p.getBoolean("pend", false)
+            pendingTimer = p.getFloat("ptim", 1200f)
+            val cs = p.getString("cand", "") ?: ""
+            if (cs.isNotEmpty()) {
+                val arr = ArrayList<Int>()
+                for (t in cs.split(',')) t.toIntOrNull()?.let { arr.add(it) }
+                candidates = arr.toIntArray()
+            }
         }
         progress = sim.swarm
         sim.frozenBody = if (kind == 12) 4 else -1
@@ -107,9 +169,24 @@ class OrreryMega {
         if (lg.epoch != epochSeen) {
             epochSeen = lg.epoch
             lastKind = kind
-            kind = pick(f)
+            candidates = pickCandidates(f)
+            if (candidates.isNotEmpty()) {
+                kind = -1
+                pending = true
+                pendingTimer = 1200f
+            } else {
+                kind = pick(f)
+            }
             driftX = 0f
             pocketStars.clear()
+        }
+        if (pending) {
+            pendingTimer -= dt
+            if (pendingTimer <= 0f) {
+                kind = pick(f)
+                pending = false
+                candidates = IntArray(0)
+            }
         }
         if (kind == 4) driftX = min(200f, driftX + dt * 0.5f * (0.3f + done))
         if (kind == 14) beamT += dt
@@ -122,8 +199,12 @@ class OrreryMega {
         saveT += dt
         if (saveT >= 20f) {
             saveT = 0f
-            p.edit().putInt("kind", kind).putInt("last", lastKind)
-                .putInt("ep", epochSeen).putFloat("drift", driftX).apply()
+            val e = p.edit()
+                .putInt("kind", kind).putInt("last", lastKind)
+                .putInt("ep", epochSeen).putFloat("drift", driftX)
+                .putBoolean("pend", pending).putFloat("ptim", pendingTimer)
+                .putString("cand", candidates.joinToString(","))
+            e.apply()
         }
     }
 
@@ -132,6 +213,7 @@ class OrreryMega {
     private fun dp(e: MegaEnv, v: Float) = v * e.d
 
     fun draw(e: MegaEnv, sim: OrrerySim) {
+        if (kind < 0) return
         if (progress <= 0.002f && done <= 0.002f) return
         if (kind == 1 && sim.bodies[5].destroyed) return
         if (kind == 3 && sim.bodies[0].destroyed) return
