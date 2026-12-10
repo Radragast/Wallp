@@ -37,6 +37,7 @@ class SimBody(
     var flash = 0f
     var flashColor = 0
     var colonyTimer = 40f
+    var path = -1
 }
 
 class SimEvent {
@@ -93,6 +94,13 @@ class OrrerySim {
 
     private val rng = Random(20261124L)
     private val caps = doubleArrayOf(0.0, 1e3, 1e5, 1e7, 1e10, 3e10, 1e11, 3e11)
+    private val pathCap = floatArrayOf(1.15f, 0.85f, 1.0f, 0.7f)
+    private val pathAgg = floatArrayOf(0.35f, 0.45f, 0.55f, 0.2f)
+    private val pathColony = floatArrayOf(1.0f, 1.0f, 1.4f, 0.8f)
+
+    fun pathCapMul(p: Int) = if (p in pathCap.indices) pathCap[p] else 1f
+    fun pathColonyMul(p: Int) = if (p in pathColony.indices) pathColony[p] else 1f
+    fun pathAggTarget(p: Int) = if (p in pathAgg.indices) pathAgg[p] else 0.5f
 
     init {
         add("Меркурий", -1, 130f, 87.969, 252.25, 5f, Color.rgb(168, 164, 158), Color.rgb(70, 68, 64), false, false)
@@ -119,7 +127,7 @@ class OrrerySim {
 
     fun capOf(b: SimBody): Double {
         val k = (b.radius / 9f).toDouble() * (b.radius / 9f)
-        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0) * capMul
+        return caps[min(b.stage + 1, 7)] * k * (if (b.parent >= 0) 0.0015 else 1.0) * capMul * pathCapMul(b.path)
     }
 
     fun stageName(s: Int) = when (s) {
@@ -204,6 +212,9 @@ class OrrerySim {
                 val cap = capOf(b)
                 b.pop += (cap - b.pop) * dt * 0.02f * civSpeed
                 b.prog += dt * civSpeed / 3600f
+                if (b.path >= 0) {
+                    b.aggression += (pathAggTarget(b.path) - b.aggression) * dt * 0.002f
+                }
                 if (b.prog >= 1f && b.stage < 7) {
                     b.prog = 0f
                     b.stage++
@@ -219,7 +230,7 @@ class OrrerySim {
                     warLock[i] = 900f + rng.nextFloat() * 600f
                 }
                 if (b.stage >= 5) {
-                    b.colonyTimer -= dt * civSpeed
+                    b.colonyTimer -= dt * civSpeed * pathColonyMul(b.path)
                     if (b.colonyTimer <= 0f) {
                         b.colonyTimer = 200f + rng.nextFloat() * 200f
                         tryColonize(i)
