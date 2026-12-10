@@ -196,6 +196,9 @@ class OrrerySim {
             b.flash = max(0f, b.flash - dt * 1.5f)
             if (i < warLock.size) warLock[i] = max(0f, warLock[i] - dt)
             if (b.destroyed) continue
+            if (b.pop <= 0.0 && (b.ringBuilt || b.elevator || b.colonyOf >= 0)) {
+                b.ringBuilt = false; b.elevator = false; b.colonyOf = -1
+            }
             if (b.colonyOf >= 0) colonies++
             if (b.pop > 0.0) {
                 val cap = capOf(b)
