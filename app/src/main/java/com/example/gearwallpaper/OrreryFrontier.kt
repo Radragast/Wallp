@@ -79,6 +79,8 @@ class OrreryFrontier {
     }
 
     fun update(dt: Float, sim: OrrerySim, f: OrreryFactions, st: OrreryPrefs.Settings) {
+        if (probe != null && sim.bodies[probe!!.owner].destroyed) { probesLost++; probe = null }
+        if (ark != null && sim.bodies[ark!!.owner].destroyed) { ark = null }
         val rate = dt * st.civSpeed
         cardLock = max(0f, cardLock - dt)
 
