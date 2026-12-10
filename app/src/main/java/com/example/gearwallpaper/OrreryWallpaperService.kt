@@ -94,6 +94,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val panel = OrreryPanel()
         private val news = OrreryNews()
         private val traffic = OrreryTraffic()
+        private val paths = OrreryPaths()
         private var pendingWipe = false
         private val legacy = OrreryLegacy()
         private val mega = OrreryMega()
@@ -398,6 +399,8 @@ class OrreryWallpaperService : WallpaperService() {
                     mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
                     factions.update(dt, sim, settings)
                     traffic.update(dt, sim, factions)
+                    paths.update(dt, sim, factions)
+                  while (paths.news.isNotEmpty()) panel.push(paths.news.removeAt(0))
                     frontier.update(dt, sim, factions, settings)
                 OrreryStory.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
                     demiurge.update(dt, sim, settings)
