@@ -200,7 +200,7 @@ class OrrerySim {
             if (b.pop > 0.0) {
                 val cap = capOf(b)
                 b.pop += (cap - b.pop) * dt * 0.02f * civSpeed
-                b.prog += dt * civSpeed / 900f
+                b.prog += dt * civSpeed / 3600f
                 if (b.prog >= 1f && b.stage < 7) {
                     b.prog = 0f
                     b.stage++
@@ -211,14 +211,14 @@ class OrrerySim {
                     if (b.stage >= 6) announce(i, "Новая эпоха: " + stageName(b.stage), "СИМУЛЯЦИЯ")
                 }
                 if (b.stage in 4..5 && i < warLock.size && warLock[i] <= 0f &&
-                    rng.nextFloat() < dt * 0.0009f * b.aggression * civSpeed) {
+                    rng.nextFloat() < dt * 0.0003f * b.aggression * civSpeed) {
                     war(i)
                     warLock[i] = 900f + rng.nextFloat() * 600f
                 }
                 if (b.stage >= 5) {
                     b.colonyTimer -= dt * civSpeed
                     if (b.colonyTimer <= 0f) {
-                        b.colonyTimer = 70f + rng.nextFloat() * 90f
+                        b.colonyTimer = 200f + rng.nextFloat() * 200f
                         tryColonize(i)
                     }
                 }
@@ -227,8 +227,8 @@ class OrrerySim {
             totalPop += b.pop
         }
         if (mega) {
-            swarm = min(1f, swarm + dt * 0.0035f * civSpeed)
-            if (swarm >= 1f) megaLevel = min(1f, megaLevel + dt * 0.0012f * civSpeed)
+            swarm = min(1f, swarm + dt * 0.0008f * civSpeed)
+            if (swarm >= 1f) megaLevel = min(1f, megaLevel + dt * 0.0003f * civSpeed)
         }
         val watts = totalPop * 2e4 + swarm * 3.8e26 * (0.15 + 0.85 * megaLevel)
         kIndex = ((log10(max(1.0, watts)) - 6.0) / 10.0).toFloat().coerceIn(0f, 2.2f)
@@ -244,7 +244,7 @@ class OrrerySim {
 
         if (eventsOn) {
             nextEvent -= dt * eventRate
-            if (nextEvent <= 0f) { nextEvent = 80f + rng.nextFloat() * 140f; spawn(false) }
+            if (nextEvent <= 0f) { nextEvent = 200f + rng.nextFloat() * 300f; spawn(false) }
         }
         if (pendingRandom) { pendingRandom = false; spawn(false) }
         if (pendingCat) { pendingCat = false; spawn(true) }
