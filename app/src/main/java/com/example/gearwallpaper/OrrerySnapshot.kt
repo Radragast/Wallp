@@ -9,7 +9,8 @@ import kotlin.math.min
 class SnapBody(
     val i: Int, val name: String, val stage: Int, val pop: Double, val cap: Double,
     val prog: Float, val scars: Float, val ruined: Boolean, val destroyed: Boolean,
-    val colonyOf: Int, val ring: Boolean, val elevator: Boolean, val owner: Int
+    val colonyOf: Int, val ring: Boolean, val elevator: Boolean, val owner: Int,
+    val path: Int
 )
 
 class SnapFaction(
@@ -95,6 +96,7 @@ object OrrerySnapshot {
         val dead = BooleanArray(n)
         val colony = IntArray(n) { -1 }
         val ring = BooleanArray(n)
+        val path = IntArray(n) { -1 }
         val elev = BooleanArray(n)
 
         for (i in 0 until n) {
@@ -110,6 +112,7 @@ object OrrerySnapshot {
             colony[i] = a[7].toIntOrNull() ?: -1
             ring[i] = a[8] == "1"
             elev[i] = a[9] == "1"
+            path[i] = ps.getInt("p$i", -1)
         }
 
         val factions = ArrayList<SnapFaction>()
@@ -191,7 +194,8 @@ object OrrerySnapshot {
             bodies.add(
                 SnapBody(
                     i, names[i], stage[i], pop[i], capOf(i, stage[i], capMul),
-                    prog[i], scars[i], ruined[i], dead[i], colony[i], ring[i], elev[i], owner[i]
+                    prog[i], scars[i], ruined[i], dead[i], colony[i], ring[i], elev[i], owner[i],
+                    path[i]
                 )
             )
         }
