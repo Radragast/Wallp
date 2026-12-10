@@ -57,6 +57,7 @@ object OrreryState {
             s.append(b.aggression).append('|')
             s.append(b.colonyTimer)
             e.putString("b$i", s.toString())
+            e.putInt("p$i", b.path)
         }
         e.apply()
         stamp(c)
@@ -100,7 +101,8 @@ object OrreryState {
                 b.ringBuilt = a[8] == "1"
                 b.elevator = a[9] == "1"
                 b.aggression = a[10].toFloatOrNull() ?: 0.5f
-                b.colonyTimer = a[11].toFloatOrNull() ?: 40f
+                b.colonyTimer = f[11].toFloatOrNull() ?: 40f
+                b.path = p.getInt("p$i", -1)
                 oldStage[i] = b.stage
                 oldColony[i] = b.colonyOf
                 oldDead[i] = b.destroyed
