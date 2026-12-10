@@ -146,6 +146,12 @@ class OrreryWallpaperService : WallpaperService() {
         private val cal = Calendar.getInstance()
 
         init {
+            // Явно разрешить экрану гаснуть
+            try {
+                val method = WallpaperService.Engine::class.java.getDeclaredMethod("setWakeLockEnabled", Boolean::class.javaPrimitiveType)
+                method.isAccessible = true
+                method.invoke(this, false)
+            } catch (_: Exception) {}
             settings = OrreryPrefs.read(prefs)
             prefs.registerOnSharedPreferenceChangeListener(listener)
             orb.style = Paint.Style.STROKE
