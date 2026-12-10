@@ -105,6 +105,10 @@ class OrreryPanel {
         nm.createNotificationChannel(ch)
 
         val lines = ArrayList<String>()
+        val pm = ctx.getSharedPreferences("orrery_mega", Context.MODE_PRIVATE)
+        if (pm.getBoolean("pend", false)) {
+            lines.add("Выбери мегапроект → тап на уведомление")
+        }
         if (forecast.isNotEmpty()) lines.add(forecast)
         for (i in 0 until f.count()) {
             val home = sim.bodies[f.homeOf(i)]
