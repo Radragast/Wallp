@@ -817,20 +817,6 @@ class OrreryWallpaperService : WallpaperService() {
         }
 
         private fun drawFrontier(canvas: Canvas, t: Double) {
-            if (!settings.markFrontier && !settings.markConvoy) return
-            for (k in 0 until frontier.linkN) {
-                if (!settings.markConvoy) break
-                val a = sim.bodies[factions.homeOf(frontier.linkA[k])]
-                val b = sim.bodies[factions.homeOf(frontier.linkB[k])]
-                val ax = px(a.x); val ay = py(a.y)
-                val bx = px(b.x); val by = py(b.y)
-                val n = 2 + (frontier.linkVol[k] * 2f).toInt()
-                for (i in 0 until n) {
-                    val u = ((t * 0.018 + i.toDouble() / n) % 1.0).toFloat()
-                    dot.color = Color.argb(140, 226, 190, 110)
-                    canvas.drawCircle(ax + (bx - ax) * u, ay + (by - ay) * u, max(0.8f, dp(1.1f)), dot)
-                }
-            }
             if (!settings.markFrontier) return
 
             for (d in frontier.discoveries) {
@@ -838,7 +824,7 @@ class OrreryWallpaperService : WallpaperService() {
                 val x = px(cos(d.angle) * r)
                 val y = py(sin(d.angle) * r)
                 if (x < -40f || x > sw + 40f || y < -40f || y > sh + 40f) continue
-                dot.color = if (d.settled) Color.argb(220, 150, 240, 200)
+                dot.color = if (d.settled) Color.argb(220, 150, 240, 190)
                 else Color.argb(190, 228, 199, 124)
                 canvas.drawCircle(x, y, dp(2f), dot)
                 small.color = Color.argb(140, 190, 205, 225)
@@ -893,24 +879,6 @@ class OrreryWallpaperService : WallpaperService() {
                     stroke.color = factions.colorOf(o)
                     val rr = r * 1.3f
                     canvas.drawArc(RectF(cx - rr, cy - rr, cx + rr, cy + rr), 30f, 300f, false, stroke)
-                }
-            }
-            if (settings.markLinks) {
-                var links = 0
-                for (i in 0 until factions.count()) {
-                    for (j in i + 1 until factions.count()) {
-                        if (links >= 4) break
-                        val v = factions.relation(i, j)
-                        if (v > 0.35f || v < -0.35f) {
-                            val a = sim.bodies[factions.homeOf(i)]
-                            val b = sim.bodies[factions.homeOf(j)]
-                            stroke.strokeWidth = dp(0.8f)
-                            stroke.color = if (v > 0f) Color.argb(80, 201, 162, 39)
-                            else Color.argb(85, 200, 70, 55)
-                            canvas.drawLine(px(a.x), py(a.y), px(b.x), py(b.y), stroke)
-                            links++
-                        }
-                    }
                 }
             }
             if (settings.markLegend) {
