@@ -71,7 +71,8 @@ class DetailActivity : Activity() {
         col.addView(SparkView(this, data, ep, label, value, color, 72))
         col.addView(TextView(this).apply { height = dp(8) })
     }
-
+    
+    private val pathNames = arrayOf("био", "маш", "рой", "созерц")
     private fun render() {
         col.removeAllViews()
         val s = OrrerySnapshot.read(this)
@@ -157,9 +158,13 @@ class DetailActivity : Activity() {
                 if (b.owner >= 0 && b.owner < s.factions.size) sub += " · " + s.factions[b.owner].name
                 if (b.ring) sub += " · кольцо"
                 if (b.elevator) sub += " · лифт"
+                if (b.path in pathNames.indices) sub += " · " + pathNames[b.path]
                 line(sub, true)
             }
         }
+
+        head("УКЛАДЫ")
+        line("био — выше предел, мягче · маш — наука, ниже предел · рой — быстрые колонии · созерц — тихо и мало", true)
 
         head("ФРАКЦИИ")
         if (s.factions.isEmpty()) line("Пока ни одной.", true)
