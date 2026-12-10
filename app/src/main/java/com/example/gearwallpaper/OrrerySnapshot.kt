@@ -40,7 +40,9 @@ class Snapshot(
     val level: Int = 0,
     val epoch: Int = 1,
     val artifacts: List<SnapArtifact> = emptyList(),
-    val chronicle: List<String> = emptyList()
+    val chronicle: List<String> = emptyList(),
+    val megaPending: Boolean = false,
+    val megaCandidates: IntArray = IntArray(0)
 )
 
 object OrrerySnapshot {
@@ -173,6 +175,14 @@ object OrrerySnapshot {
         }
         val swarm = ps.getFloat("swarm", 0f)
         val mega = ps.getFloat("mega", 0f)
+        val pm = c.getSharedPreferences("orrery_mega", Context.MODE_PRIVATE)
+        val megaPending = pm.getBoolean("pend", false)
+        val cs = pm.getString("cand", "") ?: ""
+        val megaCandidates = if (cs.isNotEmpty()) {
+            val arr = ArrayList<Int>()
+            for (t in cs.split(',')) t.toIntOrNull()?.let { arr.add(it) }
+            arr.toIntArray()
+        } else IntArray(0)
         val watts = totalPop * 2e4 + swarm * 3.8e26 * (0.15 + 0.85 * mega)
         val k = ((log10(max(1.0, watts)) - 6.0) / 10.0).toFloat().coerceIn(0f, 2.2f)
 
@@ -190,7 +200,8 @@ object OrrerySnapshot {
             true, time, (ps.getString("days", "0") ?: "0").toDoubleOrNull() ?: 0.0,
             swarm, mega, k, totalPop, colonies, bodies, factions, rel, stars,
             pr.getInt("sent", 0), pr.getInt("settled", 0), pr.getInt("lost", 0),
-            level, pl.getInt("epoch", 1), arts, chron
+            level, pl.getInt("epoch", 1), arts, chron,
+            megaPending, megaCandidates
         )
     }
 }
