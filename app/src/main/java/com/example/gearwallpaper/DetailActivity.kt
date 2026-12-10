@@ -98,6 +98,35 @@ class DetailActivity : Activity() {
         line("Колоний " + s.colonies + " · фракций " + s.factions.size +
             " · сутки " + s.days.toInt(), true)
 
+        head("МЕГАПРОЕКТ")
+        val megaNames = arrayOf(
+            "Рой Дайсона", "Добыча гелия-3", "Разбор пояса", "Разбор Меркурия",
+            "Двигатель Шкадова", "Подъём вещества", "Искусственная дыра", "Врата",
+            "Вычислительный рой", "Кольцо системы", "Кузница звезды", "Карманная вселенная",
+            "Хронохранилище", "Живой рой", "Луч Николла-Дайсона"
+        )
+        if (s.megaPending) {
+            line("Система предлагает выбрать проект:", true)
+            for (i in s.megaCandidates) {
+                if (i in megaNames.indices) {
+                    col.addView(Button(this).apply {
+                        text = megaNames[i]
+                        isAllCaps = false
+                        setOnClickListener {
+                            OrreryMegaPicker.pick(i)
+                            render()
+                        }
+                    })
+                    col.addView(TextView(this).apply { height = dp(4) })
+                }
+            }
+            line("Если не выбрать, система решит сама через 20 минут.", true)
+        } else {
+            val kind = OrreryMegaPicker.currentKind()
+            line(if (kind in megaNames.indices) "Активен: " + megaNames[kind]
+                else "Проект ещё не выбран", true)
+        }
+
         head("ГРАФИКИ")
         val h = OrreryHistory.read(this)
         if (h.pop.size < 2) {
