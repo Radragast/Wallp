@@ -394,6 +394,7 @@ class OrreryWallpaperService : WallpaperService() {
                 sim.catOn = settings.catastrophes
                 sim.update(dt, settings.speed)
                 if (!frozen) {
+                    OrreryMegaPicker.bind(mega, this@OrreryWallpaperService)
                     mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
                     factions.update(dt, sim, settings)
                     traffic.update(dt, sim, factions)
