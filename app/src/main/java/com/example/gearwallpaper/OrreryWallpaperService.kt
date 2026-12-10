@@ -93,6 +93,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val frontier = OrreryFrontier()
         private val panel = OrreryPanel()
         private val news = OrreryNews()
+        private val traffic = OrreryTraffic()
         private var pendingWipe = false
         private val legacy = OrreryLegacy()
         private val mega = OrreryMega()
@@ -395,6 +396,7 @@ class OrreryWallpaperService : WallpaperService() {
                 if (!frozen) {
                     mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
                     factions.update(dt, sim, settings)
+                    traffic.update(dt, sim, factions)
                     frontier.update(dt, sim, factions, settings)
                 OrreryStory.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
                     demiurge.update(dt, sim, settings)
@@ -451,6 +453,7 @@ class OrreryWallpaperService : WallpaperService() {
                 for (e in sim.events) drawEvent(canvas, e, t)
                 drawFactions(canvas)
                 drawFrontier(canvas, t)
+                drawTraffic(canvas)
                 mega.draw(MegaEnv(canvas, s, yScale, sw, sh, density, t.toFloat(),
                 camX, camY, pageShift, dot, stroke, glow, disc, small, path), sim)
                 drawLegacy(canvas, t)
@@ -1060,6 +1063,32 @@ class OrreryWallpaperService : WallpaperService() {
                 small.textAlign = Paint.Align.CENTER
                 canvas.drawText(a.label, cx, cy + r * 2.4f + dp(12f), small)
                 small.textAlign = Paint.Align.LEFT
+            }
+        }
+                        private fun drawTraffic(canvas: Canvas) {
+            for (s in traffic.ships) {
+                val x = px(s.x); val y = py(s.y)
+                if (x < -40f || x > sw + 40f || y < -40f || y > sh + 40f) continue
+                if (s.kind == 0) {
+                    stroke.strokeWidth = dp(0.8f)
+                    stroke.color = Color.argb(60, 235, 205, 140)
+                    canvas.drawLine(px(s.tx2), py(s.ty2), x, y, stroke)
+                    dot.color = Color.argb(220, 240, 214, 150)
+                    canvas.drawCircle(x, y, dp(1.3f), dot)
+                } else if (s.flash > 0f) {
+                    val k = (s.flash / 0.7f).coerceIn(0f, 1f)
+                    stroke.strokeWidth = dp(1.2f)
+                    stroke.color = Color.argb((170 * k).toInt(), 255, 120, 80)
+                    canvas.drawCircle(x, y, dp(3f) + (1f - k) * dp(11f), stroke)
+                    dot.color = Color.argb((220 * k).toInt(), 255, 195, 150)
+                    canvas.drawCircle(x, y, dp(1.6f) * k, dot)
+                } else {
+                    stroke.strokeWidth = dp(0.8f)
+                    stroke.color = Color.argb(70, 255, 110, 80)
+                    canvas.drawLine(px(s.tx2), py(s.ty2), x, y, stroke)
+                    dot.color = Color.argb(220, 255, 120, 90)
+                    canvas.drawCircle(x, y, dp(1.3f), dot)
+                }
             }
         }
         private fun drawHud(canvas: Canvas) {
