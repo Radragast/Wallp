@@ -443,7 +443,7 @@ class OrreryWallpaperService : WallpaperService() {
                 drawLegacyStar(canvas)
                 drawStars(canvas, t, ts)
                 drawOrbits(canvas)
-                drawSwarm(canvas)
+                drawSwarm(canvas, t)
                 val order = sim.bodies.indices.sortedBy { sim.bodies[it].y }
                 for (i in order) if (sim.bodies[i].y < 0f) drawBody(canvas, i)
                 drawSun(canvas, t)
@@ -520,17 +520,27 @@ class OrreryWallpaperService : WallpaperService() {
             canvas.drawCircle(cx + (cr * cos(ha)).toFloat(), cy + (cr * yScale * sin(ha)).toFloat(), dp(3f), dot)
         }
 
-        private fun drawSwarm(canvas: Canvas) {
-            if (mega.kind != 0) return
+                private fun drawSwarm(canvas: Canvas, t: Double) {
             if (sim.swarm <= 0.001f) return
-            val n = (sim.swarm * 150f).toInt()
             val cx = px(0f); val cy = py(0f)
-            for (k in 0 until n) {
-                val a = k * 2.3999 + sim.simDays * 0.03
-                val r = (70f + (k % 5) * 6f) * s
-                dot.color = Color.argb(190, 235, 200, 130)
-                canvas.drawCircle(cx + (r * cos(a)).toFloat(), cy + (r * yScale * sin(a)).toFloat(),
-                    max(0.8f, dp(1.1f)), dot)
+            val total = (sim.swarm * 96).toInt()
+            stroke.strokeWidth = dp(0.8f)
+            for (r0 in 0 until 4) {
+                val rr = (74f + r0 * 9f) * s
+                stroke.color = Color.argb((26 * sim.swarm).toInt(), 235, 200, 130)
+                canvas.drawOval(RectF(cx - rr, cy - rr * yScale, cx + rr, cy + rr * yScale), stroke)
+            }
+            var k = 0
+            for (r0 in 0 until 4) {
+                val rr = (74f + r0 * 9f) * s
+                val dir = if (r0 % 2 == 0) 1f else -1f
+                for (j in 0 until 24) {
+                    if (k >= total) break
+                    val a = (j / 24f) * 6.2832f + t.toFloat() * 0.06f * dir + r0 * 0.4f
+                    dot.color = Color.argb(200, 238, 205, 140)
+                    canvas.drawCircle(cx + cos(a) * rr, cy + sin(a) * rr * yScale, dp(1.1f), dot)
+                    k++
+                }
             }
         }
 
