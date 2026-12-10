@@ -7,7 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
-import android.graphics.RectF
+import android.graphics.RectFа
 import android.graphics.Shader
 import java.util.Random
 import kotlin.math.cos
@@ -133,6 +133,8 @@ class OrreryMega {
 
     fun draw(e: MegaEnv, sim: OrrerySim) {
         if (progress <= 0.002f && done <= 0.002f) return
+        if (kind == 1 && sim.bodies[5].destroyed) return
+        if (kind == 3 && sim.bodies[0].destroyed) return
         when (kind) {
             1 -> helium(e, sim)
             2 -> belt(e)
