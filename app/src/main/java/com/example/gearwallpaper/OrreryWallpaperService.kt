@@ -1069,7 +1069,9 @@ class OrreryWallpaperService : WallpaperService() {
                 }
             }
         }
-        override fun onTouchEvent(event: MotionEvent): Boolean = camera.onTouch(event)
+        override fun onTouchEvent(event: MotionEvent) {
+            camera.onTouch(event)
+        }
         private fun drawHud(canvas: Canvas) {
             if (!settings.markHud) return
             small.color = Color.argb(150, 150, 190, 225)
