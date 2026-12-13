@@ -15,6 +15,7 @@ import android.os.HandlerThread
 import android.os.Process
 import android.service.wallpaper.WallpaperService
 import android.view.Choreographer
+import android.view.MotionEvent
 import android.view.SurfaceHolder
 import java.util.Calendar
 import java.util.Locale
