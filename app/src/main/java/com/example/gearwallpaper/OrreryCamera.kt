@@ -27,7 +27,8 @@ class OrreryCamera(ctx: Context) {
     private var idle = 0f
     private var snapCd = 0f
     private var consumed = false
-
+    var touchCount = 0
+        private set
     private val scaleDet = ScaleGestureDetector(ctx,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(d: ScaleGestureDetector): Boolean {
@@ -84,6 +85,7 @@ class OrreryCamera(ctx: Context) {
         })
 
     fun onTouch(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) touchCount++
         scaleDet.onTouchEvent(e)
         gestDet.onTouchEvent(e)
         when (e.actionMasked) {
