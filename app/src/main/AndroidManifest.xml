@@ -7,6 +7,8 @@
     <application android:label="Живые обои" android:allowBackup="false">
         <activity android:name=".StoryActivity" android:exported="false" />
         <activity android:name=".DetailActivity" android:exported="false" />
+        <activity android:name=".InteractiveActivity" android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
