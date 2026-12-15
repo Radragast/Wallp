@@ -1074,7 +1074,6 @@ class OrreryWallpaperService : WallpaperService() {
             if (charging && settings.chargeReaction) line += "  ·  ЭНЕРГИЯ+"
             canvas.drawText(line, dp(16f), dp(48f), small)
             small.color = Color.rgb(255, 200, 100)
-            canvas.drawText("taps: " + camera.touchCount, dp(12f), dp(12f), small)
         }
 
         private fun drawEvent(canvas: Canvas, e: SimEvent, t: Double) {
