@@ -27,12 +27,17 @@ class OrreryCamera(ctx: Context) {
     private var idle = 0f
     private var snapCd = 0f
     private var consumed = false
-    var touchCount = 0
-        private set
+
+    private var focus = -1
+    private var ease = 1f
+    private var sx0 = 0f
+    private var sy0 = 0f
+
     private val scaleDet = ScaleGestureDetector(ctx,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(d: ScaleGestureDetector): Boolean {
                 gesture = true
+                focus = -1
                 return interactive
             }
             override fun onScaleEnd(d: ScaleGestureDetector) {
@@ -62,6 +67,7 @@ class OrreryCamera(ctx: Context) {
             }
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
                 if (!interactive) return false
+                focus = -1
                 val s = base * zoom
                 tx -= dx / s
                 ty -= dy / s
@@ -69,23 +75,15 @@ class OrreryCamera(ctx: Context) {
                 return true
             }
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                val s = base * zoom
-                val sx = (0f - x) * s + sw / 2f + shift
-                val sy = (0f - y) * s + sh / 2f
-                val sr = 34f * s * 1.6f
-                if (!interactive) {
-                    if (hypot(e.x - sx, e.y - sy) < sr) interactive = true else return false
-                } else {
-                    interactive = false
-                    tx = 0f; ty = 0f; tzoom = 1f
-                }
+                interactive = !interactive
+                focus = -1
+                if (!interactive) { tx = 0f; ty = 0f; tzoom = 1f }
                 consumed = true
                 return true
             }
         })
 
     fun onTouch(e: MotionEvent): Boolean {
-        if (e.actionMasked == MotionEvent.ACTION_DOWN) touchCount++
         scaleDet.onTouchEvent(e)
         gestDet.onTouchEvent(e)
         when (e.actionMasked) {
@@ -109,35 +107,66 @@ class OrreryCamera(ctx: Context) {
         this.sw = sw; this.sh = sh; this.shift = shift
         this.ys = ys; this.base = base
         zoomMax = max(2f, (0.45f * min(sw, sh)) / (24f * base * psize))
-        if (!interactive) { tx = 0f; ty = 0f; tzoom = 1f }
+
+        if (!interactive) {
+            focus = -1
+            tx = 0f; ty = 0f; tzoom = 1f
+        }
+
         idle += dt
         snapCd = max(0f, snapCd - dt)
 
-        if (interactive && !gesture && idle > 0.7f && snapCd <= 0f && zoom > 2f) {
-            val s = base * zoom
-            val cx = sw / 2f + shift
-            val cy = sh / 2f
-            var bx = 0f; var by = 0f; var bd = Float.MAX_VALUE
-            fun consider(wx: Float, wy: Float) {
-                val sxp = (wx - x) * s + sw / 2f + shift
-                val syp = (wy - y) * s + sh / 2f
-                val d = hypot(sxp - cx, syp - cy)
-                if (d < bd) { bd = d; bx = wx; by = wy }
-            }
-            consider(0f, 0f)
-            for (b in bodies) {
-                if (b.destroyed) continue
-                if (b.pop > 1e3 || b.stage >= 5 || b.ringBuilt || b.elevator) consider(b.x, b.y * ys)
-            }
-            if (bd < 0.33f * min(sw, sh) && bd > 4f) {
-                tx = bx; ty = by
-                snapCd = 1.6f
+        if (interactive && focus != -1) {
+            if (focus == -2) { tx = 0f; ty = 0f }
+            else {
+                val b = bodies.getOrNull(focus)
+                if (b == null || b.destroyed) focus = -1
+                else { tx = b.x; ty = b.y * ys }
             }
         }
 
-        val k = min(1f, dt * 6f)
-        x += (tx - x) * k
-        y += (ty - y) * k
-        zoom += (tzoom - zoom) * k
+        if (interactive && !gesture && focus == -1 && idle > 0.7f && snapCd <= 0f && zoom > 2f) {
+            val s = base * zoom
+            val cx = sw / 2f + shift
+            val cy = sh / 2f
+            var bi = -1
+            var bx = 0f; var by = 0f
+            var bd = Float.MAX_VALUE
+            fun consider(idx: Int, wx: Float, wy: Float) {
+                val sxp = (wx - x) * s + sw / 2f + shift
+                val syp = (wy - y) * s + sh / 2f
+                val d = hypot(sxp - cx, syp - cy)
+                if (d < bd) { bd = d; bi = idx; bx = wx; by = wy }
+            }
+            consider(-2, 0f, 0f)
+            for (i in bodies.indices) {
+                val b = bodies[i]
+                if (b.destroyed) continue
+                if (b.pop > 1e3 || b.stage >= 5 || b.ringBuilt || b.elevator) consider(i, b.x, b.y * ys)
+            }
+            if (bd < 0.33f * min(sw, sh) && bd > 4f) {
+                focus = bi
+                ease = 0f
+                sx0 = x; sy0 = y
+                tx = bx; ty = by
+            }
+        }
+
+        if (interactive && focus != -1) {
+            if (ease < 1f) {
+                ease = min(1f, ease + dt / 0.6f)
+                val u = ease * ease * (3f - 2f * ease)
+                x = sx0 + (tx - sx0) * u
+                y = sy0 + (ty - sy0) * u
+            } else {
+                x = tx
+                y = ty
+            }
+        } else {
+            val k = min(1f, dt * 6f)
+            x += (tx - x) * k
+            y += (ty - y) * k
+        }
+        zoom += (tzoom - zoom) * min(1f, dt * 6f)
     }
 }
