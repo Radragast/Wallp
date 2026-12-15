@@ -60,9 +60,9 @@ class InteractiveActivity : Activity(), SurfaceHolder.Callback {
         paths = OrreryPaths()
         traffic = OrreryTraffic()
         camera = OrreryCamera(this)
-        settings = OrreryPrefs.read(this)
+        settings = OrreryPrefs.read(getSharedPreferences(OrreryPrefs.NAME, MODE_PRIVATE))
 
-        OrreryState.restore(this, sim, factions, frontier, legacy)
+        OrreryState.restore(this, sim, factions, frontier, legacy, settings)
         sim.capMul = OrreryLegacy().capMul()
 
 
@@ -94,7 +94,7 @@ class InteractiveActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onPause() {
         super.onPause()
-        OrreryState.store(this, sim, factions, frontier, legacy)
+        OrreryState.store(this, sim)
     }
 
     private fun dp(v: Float) = v * density
