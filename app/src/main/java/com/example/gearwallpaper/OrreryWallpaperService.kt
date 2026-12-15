@@ -302,7 +302,7 @@ class OrreryWallpaperService : WallpaperService() {
             }
             if (!stateLoaded) {
                 stateLoaded = true
-            OrreryState.store(this, sim)
+            OrreryState.store(this@OrreryWallpaperService, sim)
             }
             val r = Random(42L)
             stars = List((150 * settings.stars).toInt().coerceAtLeast(30)) {
