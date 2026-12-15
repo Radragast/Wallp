@@ -62,7 +62,7 @@ class OrreryWallpaperService : WallpaperService() {
                 OrreryPrefs.FORCE_WIPE -> pendingWipe = true
                 OrreryPrefs.FORCE_FINALE -> legacy.forceNow = true
             }
-            settings = OrreryPrefs.read(prefs)
+        settings = OrreryPrefs.read(getSharedPreferences(OrreryPrefs.NAME, MODE_PRIVATE))
             layoutDirty = true
             updateSensor()
         }
@@ -302,7 +302,7 @@ class OrreryWallpaperService : WallpaperService() {
             }
             if (!stateLoaded) {
                 stateLoaded = true
-                OrreryState.restore(this@OrreryWallpaperService, sim, factions, frontier, legacy, settings)
+            OrreryState.store(this, sim)
             }
             val r = Random(42L)
             stars = List((150 * settings.stars).toInt().coerceAtLeast(30)) {
