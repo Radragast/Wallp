@@ -96,7 +96,7 @@ class OrreryWallpaperService : WallpaperService() {
         private val news = OrreryNews()
         private val traffic = OrreryTraffic()
         private val paths = OrreryPaths()
-        private val camera = OrreryCamera(this@OrreryWallpaperService).also { setTouchEventsEnabled(true) }
+        private val camera = OrreryCamera(this@OrreryWallpaperService)
         private var pendingWipe = false
         private val legacy = OrreryLegacy()
         private val mega = OrreryMega()
@@ -442,11 +442,7 @@ class OrreryWallpaperService : WallpaperService() {
                 camX += tiltX * 55f * ts
                 camY += tiltY * 38f * ts
                 camX += mega.driftX
-                camera.frame(dt, sw, sh, pageShift, yScale,
-                    baseScale * camZoom * settings.systemScale, settings.planetSize, sim.bodies)
-                camX = camera.x
-                camY = camera.y
-                s = baseScale * camZoom * settings.systemScale * camera.zoom
+                s = baseScale * camZoom * settings.systemScale
                 pageShift = if (settings.multiScreen) -(xOffset - 0.5f) * sw * (pages - 1) * 0.5f else 0f
 
                 canvas.drawRect(0f, 0f, sw, sh, bg)
@@ -1068,9 +1064,6 @@ class OrreryWallpaperService : WallpaperService() {
                     canvas.drawCircle(x, y, dp(1.3f), dot)
                 }
             }
-        }
-        override fun onTouchEvent(event: MotionEvent) {
-            camera.onTouch(event)
         }
         private fun drawHud(canvas: Canvas) {
             if (!settings.markHud) return
