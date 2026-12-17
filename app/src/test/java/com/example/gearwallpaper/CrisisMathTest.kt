@@ -22,7 +22,10 @@ class CrisisMathTest {
     }
 
     @Test fun successLossFloorAt2() {
-        assertEquals(2f, OrreryCrisisMath.lossOnSuccess(astLoss, 4f, 4f), 0.001f)
+        // Для астероида (65) при макс. техе: 65 - 28 - 12 - 20 = 5
+        assertEquals(5f, OrreryCrisisMath.lossOnSuccess(astLoss, 4f, 4f), 0.001f)
+        // А вот для пандемии (baseLoss 20) при макс. техе сработает пол в 2%: 20 - 40 - 20 < 2 -> 2
+        assertEquals(2f, OrreryCrisisMath.lossOnSuccess(20, 4f, 4f), 0.001f)
     }
 
     @Test fun failCapAt99() {
