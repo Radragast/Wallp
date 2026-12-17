@@ -15,6 +15,16 @@ jobs:
         with:
           gradle-version: '8.7'
           cache-disabled: true
+      - name: Generate Gradle Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.7
+          chmod +x gradlew
+          git config --global user.name "github-actions"
+          git config --global user.email "github-actions@github.com"
+          git add gradlew gradlew.bat gradle/wrapper/
+          git commit -m "chore: add gradle wrapper" || true
+          git push || true
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
       - run: gradle assembleDebug --no-daemon --stacktrace
