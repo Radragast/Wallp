@@ -156,6 +156,7 @@ class OrreryWallpaperService : WallpaperService() {
                 method.isAccessible = true
                 method.invoke(this, false)
             } catch (_: Exception) {}
+            OrreryBridge.engine = this
             settings = OrreryPrefs.read(prefs)
             prefs.registerOnSharedPreferenceChangeListener(listener)
             orb.style = Paint.Style.STROKE
@@ -181,6 +182,7 @@ class OrreryWallpaperService : WallpaperService() {
         override fun onSurfaceDestroyed(h: SurfaceHolder) { super.onSurfaceDestroyed(h); surfaceValid = false; stop() }
         override fun onDestroy() {
             super.onDestroy()
+            OrreryBridge.engine = null
             prefs.unregisterOnSharedPreferenceChangeListener(listener)
             if (sensorRegistered) {
                 sensorManager.unregisterListener(sensorListener)
@@ -344,143 +346,176 @@ class OrreryWallpaperService : WallpaperService() {
             closeZ = (want / max(0.5f, b.radius * settings.planetSize * baseScale)).coerceIn(2.5f, 26f)
         }
 
-        private fun render(t: Double) {
-            val holder = surfaceHolder
-            val canvas = try { holder.lockHardwareCanvas() } catch (e: Exception) {
-                try { holder.lockCanvas() } catch (e2: Exception) { null }
-            } ?: return
-            try {
-                val dt = if (lastT == 0.0) 0.016f else (t - lastT).toFloat().coerceIn(0f, 0.05f)
-                lastT = t
-                batteryTimer += dt
-                if (batteryTimer >= 2f) { batteryTimer = 0f; readBattery() }
-                if (pendingWipe) {
-                    pendingWipe = false
-                    OrreryState.wipe(this@OrreryWallpaperService)
-                    factions.reset()
-                    frontier.discoveries.clear()
-                    frontier.probe = null
-                    frontier.ark = null
-                    frontier.arksSent = 0
-                    frontier.settled = 0
-                    frontier.probesLost = 0
-                    sim.events.clear()
-                    sim.simDays = 0.0
-                    sim.swarm = 0f
-                    sim.megaLevel = 0f
-                    sim.cardBody = -1
-                    sim.cardLock = 0f
-                    for (b in sim.bodies) {
-                        b.stage = 0; b.pop = 0.0; b.prog = 0f; b.scars = 0f
-                        b.ruined = false; b.destroyed = false; b.rebuild = 0f
-                        b.colonyOf = -1; b.ringBuilt = false; b.elevator = false
-                        b.flash = 0f; b.colonyTimer = 40f; b.aggression = 0.5f
-                    }
-                    sim.bodies[2].stage = 4
-                    sim.bodies[2].pop = 8.1e9
-                    sim.bodies[2].aggression = 0.7f
-                    legacy.wipe(this@OrreryWallpaperService)
-                }
-                val boost = settings.chargeReaction && charging
-                legacy.update(dt, sim, factions, frontier, settings)
-                legacy.news.clear()
-                panel.forecast = legacy.forecast
-                panel.chronicle = legacy.chronicleLines()
-                panel.epochTitle = legacy.epochTitle()
-                val frozen = legacy.phase >= 3
-                sim.capMul = legacy.capMul()
-                factions.allowSeed = legacy.phase == 0
-                sim.civSpeed = if (frozen) 0f else settings.civSpeed * legacy.speedMul() * (if (boost) 1.6f else 1f)
-                sim.moonSpeed = settings.moonSpeed
-                sim.eventRate = settings.rate * (if (boost) 1.35f else 1f)
-                sim.eventsOn = settings.events && legacy.phase == 0
-                sim.catOn = settings.catastrophes
-                sim.update(dt, settings.speed)
-                if (!frozen) {
-                    OrreryMegaPicker.bind(mega, this@OrreryWallpaperService)
-                    mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
-                    factions.update(dt, sim, settings)
-                    traffic.update(dt, sim, factions)
-                    paths.update(dt, sim, factions)
-                  while (paths.news.isNotEmpty()) panel.push(paths.news.removeAt(0))
-                    frontier.update(dt, sim, factions, settings)
-                OrreryStory.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
-                    demiurge.update(dt, sim, settings)
-                    while (demiurge.news.isNotEmpty()) panel.push(demiurge.news.removeAt(0))
-                }
-                news.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
-                while (news.out.isNotEmpty()) panel.push(news.out.removeAt(0))
-                OrreryHistory.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
-                panel.update(dt, this@OrreryWallpaperService, sim, factions, frontier, settings)
-                saveTimer += dt
-                if (saveTimer >= 30f) {
-                    saveTimer = 0f
-                    OrreryState.store(this@OrreryWallpaperService, sim)
-                    factions.store(this@OrreryWallpaperService)
-                    frontier.store(this@OrreryWallpaperService)
-                    legacy.store(this@OrreryWallpaperService)
-                }
+private fun stepSim(t: Double): Float {
+val dt = if (lastT == 0.0) 0.016f else (t - lastT).toFloat().coerceIn(0f, 0.05f)
+lastT = t
+batteryTimer += dt
+if (batteryTimer >= 2f) { batteryTimer = 0f; readBattery() }
+if (pendingWipe) {
+pendingWipe = false
+OrreryState.wipe(this@OrreryWallpaperService)
+factions.reset()
+frontier.discoveries.clear()
+frontier.probe = null
+frontier.ark = null
+frontier.arksSent = 0
+frontier.settled = 0
+frontier.probesLost = 0
+sim.events.clear()
+sim.simDays = 0.0
+sim.swarm = 0f
+sim.megaLevel = 0f
+sim.cardBody = -1
+sim.cardLock = 0f
+for (b in sim.bodies) {
+b.stage = 0; b.pop = 0.0; b.prog = 0f; b.scars = 0f
+b.ruined = false; b.destroyed = false; b.rebuild = 0f
+b.colonyOf = -1; b.ringBuilt = false; b.elevator = false
+b.flash = 0f; b.colonyTimer = 40f; b.aggression = 0.5f
+}
+sim.bodies[2].stage = 4
+sim.bodies[2].pop = 8.1e9
+sim.bodies[2].aggression = 0.7f
+legacy.wipe(this@OrreryWallpaperService)
+}
+val boost = settings.chargeReaction && charging
+legacy.update(dt, sim, factions, frontier, settings)
+legacy.news.clear()
+panel.forecast = legacy.forecast
+panel.chronicle = legacy.chronicleLines()
+panel.epochTitle = legacy.epochTitle()
+val frozen = legacy.phase >= 3
+sim.capMul = legacy.capMul()
+factions.allowSeed = legacy.phase == 0
+sim.civSpeed = if (frozen) 0f else settings.civSpeed * legacy.speedMul() * (if (boost) 1.6f else 1f)
+sim.moonSpeed = settings.moonSpeed
+sim.eventRate = settings.rate * (if (boost) 1.35f else 1f)
+sim.eventsOn = settings.events && legacy.phase == 0
+sim.catOn = settings.catastrophes
+sim.update(dt, settings.speed)
+if (!frozen) {
+OrreryMegaPicker.bind(mega, this@OrreryWallpaperService)
+mega.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
+factions.update(dt, sim, settings)
+traffic.update(dt, sim, factions)
+paths.update(dt, sim, factions)
+while (paths.news.isNotEmpty()) panel.push(paths.news.removeAt(0))
+frontier.update(dt, sim, factions, settings)
+OrreryStory.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
+demiurge.update(dt, sim, settings)
+while (demiurge.news.isNotEmpty()) panel.push(demiurge.news.removeAt(0))
+}
+news.update(dt, sim, factions, frontier, legacy, this@OrreryWallpaperService)
+while (news.out.isNotEmpty()) panel.push(news.out.removeAt(0))
+OrreryHistory.update(dt, sim, factions, legacy, this@OrreryWallpaperService)
+panel.update(dt, this@OrreryWallpaperService, sim, factions, frontier, settings)
+saveTimer += dt
+if (saveTimer >= 30f) {
+saveTimer = 0f
+persist()
+}
+return dt
+}
 
-                if (settings.camera) {
-                    shotT += dt
-                    val total = inDur + holdDur + outDur + wideDur
-                    if (shotT >= total) { shotT = 0f; pickTarget() }
-                    val k = when {
-                        shotT < inDur -> smooth(shotT / inDur)
-                        shotT < inDur + holdDur -> 1f
-                        shotT < inDur + holdDur + outDur -> 1f - smooth((shotT - inDur - holdDur) / outDur)
-                        else -> 0f
-                    }
-                    val b = sim.bodies[targetIdx]
-                    camX = b.x * k + sin(t * 0.07).toFloat() * 5f
-                    camY = b.y * yScale * k + cos(t * 0.05).toFloat() * 4f
-                    camZoom = wideZ + (closeZ - wideZ) * k
-                } else {
-                    camX = 0f; camY = 0f; camZoom = wideZ
-                }
-                val ts = if (settings.sensorTilt) settings.tiltStrength else 0f
-                camX += tiltX * 55f * ts
-                camY += tiltY * 38f * ts
-                camX += mega.driftX
-                s = baseScale * camZoom * settings.systemScale
-                pageShift = if (settings.multiScreen) -(xOffset - 0.5f) * sw * (pages - 1) * 0.5f else 0f
+fun persist() {
+OrreryState.store(this@OrreryWallpaperService, sim)
+factions.store(this@OrreryWallpaperService)
+frontier.store(this@OrreryWallpaperService)
+legacy.store(this@OrreryWallpaperService)
+}
 
-                canvas.drawRect(0f, 0f, sw, sh, bg)
-                canvas.drawRect(0f, 0f, sw, sh, nebA)
-                canvas.drawRect(0f, 0f, sw, sh, nebB)
-                drawLegacyStar(canvas)
-                drawStars(canvas, t, ts)
-                drawOrbits(canvas)
-                drawSwarm(canvas, t)
-                val order = sim.bodies.indices.sortedBy { sim.bodies[it].y }
-                for (i in order) if (sim.bodies[i].y < 0f) drawBody(canvas, i)
-                drawSun(canvas, t)
-                for (i in order) if (sim.bodies[i].y >= 0f) drawBody(canvas, i)
-                for (e in sim.events) drawEvent(canvas, e, t)
-                drawFactions(canvas)
-                drawFrontier(canvas, t)
-                drawTraffic(canvas)
-                mega.draw(MegaEnv(canvas, s, yScale, sw, sh, density, t.toFloat(),
-                camX, camY, pageShift, dot, stroke, glow, disc, small, path), sim)
-                drawLegacy(canvas, t)
-                drawDemiurge(canvas, t)
-                panel.drawTicker(canvas, sw, sh, density)
-                if (settings.facts) drawCard(canvas)
-                drawHud(canvas)
-                canvas.drawRect(0f, 0f, sw, sh, vig)
-                if (legacy.dimAll > 0.01f) {
-                    dot.color = Color.argb((150 * legacy.dimAll).toInt().coerceIn(0, 255), 0, 0, 0)
-                    canvas.drawRect(0f, 0f, sw, sh, dot)
-                }
-                if (legacy.flash > 0.01f) {
-                    dot.color = Color.argb((210 * legacy.flash).toInt().coerceIn(0, 255),
-                        Color.red(legacy.tint), Color.green(legacy.tint), Color.blue(legacy.tint))
-                    canvas.drawRect(0f, 0f, sw, sh, dot)
-                }
-            } finally {
-                try { holder.unlockCanvasAndPost(canvas) } catch (_: IllegalArgumentException) {}
-            }
-        }
+private fun applyCamera(t: Double) {
+if (settings.camera) {
+shotT += if (lastT == 0.0) 0.016f else 0.016f
+val total = inDur + holdDur + outDur + wideDur
+if (shotT >= total) { shotT = 0f; pickTarget() }
+val k = when {
+shotT < inDur -> smooth(shotT / inDur)
+shotT < inDur + holdDur -> 1f
+shotT < inDur + holdDur + outDur -> 1f - smooth((shotT - inDur - holdDur) / outDur)
+else -> 0f
+}
+val b = sim.bodies[targetIdx]
+camX = b.x * k + sin(t * 0.07).toFloat() * 5f
+camY = b.y * yScale * k + cos(t * 0.05).toFloat() * 4f
+camZoom = wideZ + (closeZ - wideZ) * k
+} else {
+camX = 0f; camY = 0f; camZoom = wideZ
+}
+val ts = if (settings.sensorTilt) settings.tiltStrength else 0f
+camX += tiltX * 55f * ts
+camY += tiltY * 38f * ts
+camX += mega.driftX
+s = baseScale * camZoom * settings.systemScale
+pageShift = if (settings.multiScreen) -(xOffset - 0.5f) * sw * (pages - 1) * 0.5f else 0f
+}
+
+private fun drawScene(canvas: Canvas, t: Double) {
+canvas.drawRect(0f, 0f, sw, sh, bg)
+canvas.drawRect(0f, 0f, sw, sh, nebA)
+canvas.drawRect(0f, 0f, sw, sh, nebB)
+drawLegacyStar(canvas)
+drawStars(canvas, t, if (settings.sensorTilt) settings.tiltStrength else 0f)
+drawOrbits(canvas)
+drawSwarm(canvas, t)
+val order = sim.bodies.indices.sortedBy { sim.bodies[it].y }
+for (i in order) if (sim.bodies[i].y < 0f) drawBody(canvas, i)
+drawSun(canvas, t)
+for (i in order) if (sim.bodies[i].y >= 0f) drawBody(canvas, i)
+for (e in sim.events) drawEvent(canvas, e, t)
+drawFactions(canvas)
+drawFrontier(canvas, t)
+drawTraffic(canvas)
+mega.draw(MegaEnv(canvas, s, yScale, sw, sh, density, t.toFloat(),
+camX, camY, pageShift, dot, stroke, glow, disc, small, path), sim)
+drawLegacy(canvas, t)
+drawDemiurge(canvas, t)
+panel.drawTicker(canvas, sw, sh, density)
+if (settings.facts) drawCard(canvas)
+drawHud(canvas)
+canvas.drawRect(0f, 0f, sw, sh, vig)
+if (legacy.dimAll > 0.01f) {
+dot.color = Color.argb((150 * legacy.dimAll).toInt().coerceIn(0, 255), 0, 0, 0)
+canvas.drawRect(0f, 0f, sw, sh, dot)
+}
+if (legacy.flash > 0.01f) {
+dot.color = Color.argb((210 * legacy.flash).toInt().coerceIn(0, 255),
+Color.red(legacy.tint), Color.green(legacy.tint), Color.blue(legacy.tint))
+canvas.drawRect(0f, 0f, sw, sh, dot)
+}
+}
+
+private fun render(t: Double) {
+val holder = surfaceHolder
+val canvas = try { holder.lockHardwareCanvas() } catch (e: Exception) {
+try { holder.lockCanvas() } catch (e2: Exception) { null }
+} ?: return
+try {
+stepSim(t)
+applyCamera(t)
+drawScene(canvas, t)
+} finally {
+try { holder.unlockCanvasAndPost(canvas) } catch (_: IllegalArgumentException) {}
+}
+}
+
+fun renderExternal(canvas: Canvas, t: Double, w: Float, h: Float, cam: OrreryCamera) {
+synchronized(threadLock) {
+if (surfaceW != w.toInt() || surfaceH != h.toInt()) {
+surfaceW = w.toInt(); surfaceH = h.toInt(); layoutDirty = true
+}
+if (layoutDirty) rebuild()
+val dt = stepSim(t)
+cam.frame(dt, sw, sh, 0f, yScale, baseScale * settings.systemScale, settings.planetSize, sim.bodies)
+camX = cam.x
+camY = cam.y
+camZoom = cam.zoom
+camX += mega.driftX
+s = baseScale * camZoom * settings.systemScale
+pageShift = 0f
+drawScene(canvas, t)
+}
+}
 
         private fun drawStars(canvas: Canvas, t: Double, ts: Float) {
             val off = -camX * 0.02f * s + pageShift * 0.3f + tiltX * dp(16f) * ts
