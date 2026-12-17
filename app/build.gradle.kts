@@ -67,5 +67,5 @@ android {
 }
 
 dependencies {
-    // если у тебя были свои зависимости — перенеси их сюда
+        testImplementation("junit:junit:4.13.2")
 }
