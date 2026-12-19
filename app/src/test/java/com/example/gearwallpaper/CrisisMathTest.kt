@@ -97,6 +97,12 @@ class CrisisMathTest {
         assertEquals(1f, TechBranch.cap(TechBranch.BIO, 2), 0.001f)
     }
 
+@Test fun tierOneFailIsSofter() {
+        val a = OrreryCrisisMath.lossOnFail(40, Random(5), 0)
+        val b = OrreryCrisisMath.lossOnFail(40, Random(5), 1)
+        assertEquals(10f, a - b, 0.001f)
+    }
+
     @Test fun growthRespectsCap() {
         val t = FloatArray(6)
         OrreryTechProfile.grow(t, 2, 0, 100000f, 1f, 2400f)
